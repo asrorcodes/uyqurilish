@@ -47,7 +47,7 @@ export const useWebSocketStore = create<WebSocketState>((set) => ({
       notifications: state.notifications.filter((n) => n.id !== id),
       unreadCount: Math.max(0, state.unreadCount - 1),
     })),
-  markAllRead: () => set({ unreadCount: 0 }),
+  markAllRead: () => set({ notifications: [], unreadCount: 0 }),
   reset: () =>
     set({
       status: "idle",
@@ -57,4 +57,3 @@ export const useWebSocketStore = create<WebSocketState>((set) => ({
       lastMessage: null,
     }),
 }));
-

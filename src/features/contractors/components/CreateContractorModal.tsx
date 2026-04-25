@@ -184,6 +184,7 @@ export const CreateContractorModal = ({
           <Button
             onClick={handleSave}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+            disabled={!formData.name || !formData.responsiblePerson || !formData.phone || !formData.moneyTypeId}
           >
             Сақлаш
           </Button>

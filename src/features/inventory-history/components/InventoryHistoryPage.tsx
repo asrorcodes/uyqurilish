@@ -12,6 +12,8 @@ import { useInventoryHistoryFilters } from "../hooks/useInventoryHistoryFilters"
 import { InventoryHistoryFilters } from "./InventoryHistoryFilters";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
+import { useInventoryHistoryColumns } from "../hooks/useInventoryHistoryColumns";
 import { InventoryHistoryImportExcelDialog } from "./InventoryHistoryImportExcelDialog";
 import {
   inventoryHistoryGet,
@@ -76,6 +78,8 @@ const InventoryHistoryPage = () => {
   }, [items]);
 
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   const tableConfig = useMemo((): DataTableConfig<InventoryHistoryItem> => {
     const cols: DataTableColumn<InventoryHistoryItem>[] = [
@@ -90,6 +94,9 @@ const InventoryHistoryPage = () => {
           <span className="text-sm text-gray-700 whitespace-nowrap">
             {fmtDate(value)}
           </span>
+        ),
+        footer: (_data: InventoryHistoryItem[]) => (
+          <div className="font-bold">Жами:</div>
         ),
       },
       {
@@ -172,6 +179,14 @@ const InventoryHistoryPage = () => {
             {fmt(value)}
           </span>
         ),
+        footer: (data: InventoryHistoryItem[]) => (
+          <div
+            className="font-bold"
+            title={fmt(data.reduce((sum, item) => sum + (item.total || 0), 0))}
+          >
+            {fmt(data.reduce((sum, item) => sum + (item.total || 0), 0))}
+          </div>
+        ),
       },
       {
         id: "comment",
@@ -232,6 +247,13 @@ const InventoryHistoryPage = () => {
       onSortChange: setSorts,
     };
   }, [isWarehouseman]);
+
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useInventoryHistoryColumns(tableConfig.columns);
 
   const loadData = useCallback(
     async (pageNum: number, append: boolean = false) => {
@@ -364,6 +386,7 @@ const InventoryHistoryPage = () => {
           buildings={buildings}
           onImportExcelClick={() => setImportDialogOpen(true)}
           onExportExcelClick={handleExportExcel}
+          onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
         />
       </div>
 
@@ -383,10 +406,6 @@ const InventoryHistoryPage = () => {
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-[#635bff]" />
           </div>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <p className="text-gray-500 text-sm">Маълумот топилмади</p>
-          </div>
         ) : (
           <div className="overflow-auto" style={{ height: tableHeight }}>
             <DataTable
@@ -394,6 +413,12 @@ const InventoryHistoryPage = () => {
               config={tableConfig}
               currentSorts={sorts}
               storageKey="inventory-history-table-widths"
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
+              }
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
             />
 
             {hasMore && (
@@ -410,6 +435,19 @@ const InventoryHistoryPage = () => {
               </div>
             )}
           </div>
+        )}
+
+        {visibleColumns.length > 0 && columnOrder.length > 0 && (
+          <ColumnVisibilityDialog
+            open={columnVisibilityDialogOpen}
+            onOpenChange={setColumnVisibilityDialogOpen}
+            columns={tableConfig.columns}
+            visibleColumns={visibleColumns}
+            columnOrder={columnOrder}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+            storageKey="inventory-history-table-columns"
+          />
         )}
       </div>
 

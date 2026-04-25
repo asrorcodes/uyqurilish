@@ -303,7 +303,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
               {/* Vendor Selection */}
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                  Контрагент
+                  Контрагент <label className="text-red-500">*</label>
                 </label>
                 <div className="flex items-center gap-2">
                   <Select
@@ -461,7 +461,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                     {isConversionEnabled && convertUnit
                       ? convertUnit
                       : selectedMoveItem.item.unit}
-                    )
+                    ) <label className="text-red-500">*</label>
                   </label>
                   <FormattedNumberInput
                     value={givenAmount}
@@ -476,7 +476,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                    Нархи
+                    Нархи <label className="text-red-500">*</label>
                   </label>
                   <FormattedNumberInput
                     value={unitPrice}

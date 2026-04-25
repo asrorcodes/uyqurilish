@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router-dom";
+import RouteErrorBoundary from "./RouteErrorBoundary";
 import MainLayout from "../layouts/MainLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import { BoardHeaderProvider } from "@/features/tasks/pages/board/context/BoardHeaderContext";
@@ -44,6 +45,7 @@ export const router = createBrowserRouter(
     {
       path: "/auth",
       element: <AuthLayout />,
+      errorElement: <RouteErrorBoundary />,
       children: [
         {
           index: true,
@@ -59,6 +61,7 @@ export const router = createBrowserRouter(
     {
       path: "/",
       element: <ProtectedRoute />,
+      errorElement: <RouteErrorBoundary />,
       children: [
         {
           element: (

@@ -8,7 +8,7 @@ import { MultiSelectEditableCombobox } from "@/components/common/multi-select-ed
 import { WorkCategoryBoardMultiFilter } from "@/components/common/work-categories";
 import { useBrigadirsQuery } from "../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
-import { useBuildingSection } from "@/hooks/common/useBuildingSection";
+import { useBuildingSectionV1 } from "@/hooks/common/useBuildingSection";
 
 export type ViewMode = "board" | "table";
 
@@ -52,6 +52,12 @@ export const BoardFilters = memo(
 
       return () => clearTimeout(timer);
     }, [localSearch, filters, onFiltersChange]);
+
+    const maxDate = useMemo(() => {
+      const date = new Date();
+      date.setMonth(date.getMonth() + 6);
+      return date.toISOString().split("T")[0];
+    }, []);
 
     const hasActiveFilters = useMemo(() => {
       const searchActive = localSearch.trim().length > 0;
@@ -103,7 +109,7 @@ export const BoardFilters = memo(
     }, [filters.buildingIds]);
 
     const { buildingSection: sections, loading: sectionsLoading } =
-      useBuildingSection(singleBuildingId ?? undefined);
+      useBuildingSectionV1(singleBuildingId ?? undefined);
 
     const { data: brigadirs = [] } = useBrigadirsQuery(
       undefined,
@@ -321,6 +327,7 @@ export const BoardFilters = memo(
             <Input
               type="date"
               value={filters.startDate || ""}
+              max={filters.endDate || maxDate}
               onChange={(e) =>
                 updateFilter("startDate", e.target.value || null)
               }
@@ -336,6 +343,7 @@ export const BoardFilters = memo(
             <Input
               type="date"
               value={filters.endDate || ""}
+              max={maxDate}
               onChange={(e) => updateFilter("endDate", e.target.value || null)}
               className="h-9 text-sm"
             />

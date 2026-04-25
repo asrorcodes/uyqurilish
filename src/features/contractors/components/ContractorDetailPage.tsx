@@ -27,6 +27,7 @@ import { RequestMoneyModal } from "./RequestMoneyModal";
 import { GiveMoneyModal } from "./GiveMoneyModal";
 import { PaymentHistoryModal } from "./PaymentHistoryModal";
 import { EditContractorModal } from "./EditContractorModal";
+import { useInfiniteScroll } from "../../resources/pages/resourceBoardPage/hooks/useInfiniteScroll";
 import { ContractorPaymentHistory } from "./ContractorPaymentHistory";
 import type { CreateContractorFormData } from "./CreateContractorModal";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -68,6 +69,9 @@ const ContractorDetailPage = () => {
     total?: number;
     other?: import("../api/contractorsApi").CounterPartyRequisitionsMetadataOther;
   }>({});
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [resourcesByRequisitionId, setResourcesByRequisitionId] = useState<
     Record<number, RequisitionResourceItem[]>
@@ -94,31 +98,66 @@ const ContractorDetailPage = () => {
   const [paymentHistoryRequisitionLabel, setPaymentHistoryRequisitionLabel] =
     useState<string>("");
 
-  const fetchData = useCallback(() => {
-    if (!id) return;
-    const numId = Number(id);
-    if (Number.isNaN(numId)) return;
+  const fetchData = useCallback(
+    (pageToFetch = 0) => {
+      if (!id) return;
+      const numId = Number(id);
+      if (Number.isNaN(numId)) return;
 
-    setLoading(true);
-    getCounterPartyRequisitions(numId, { page: 0, size: 100 })
-      .then((res) => {
-        setItems(res.data || []);
-        setRequisitionsMeta({
-          total: res.metadata?.total,
-          other: res.metadata?.other,
+      if (pageToFetch === 0) {
+        setLoading(true);
+      } else {
+        setIsFetchingMore(true);
+      }
+
+      getCounterPartyRequisitions(numId, { page: pageToFetch, size: 50 })
+        .then((res) => {
+          const newItems = res.data || [];
+          const total = res.metadata?.total ?? 0;
+
+          setItems((prev) => {
+            const combined =
+              pageToFetch === 0 ? newItems : [...prev, ...newItems];
+            setHasMore(combined.length < total);
+            return combined;
+          });
+
+          setRequisitionsMeta({
+            total: total,
+            other: res.metadata?.other,
+          });
+
+          setPage(pageToFetch);
+        })
+        .catch((err) => {
+          console.error(err);
+          toast.error("Хатолик", "Маълумотларни юклашда хатолик");
+          if (pageToFetch === 0) {
+            setItems([]);
+            setRequisitionsMeta({});
+            setHasMore(false);
+          }
+        })
+        .finally(() => {
+          if (fetchingIdRef.current === numId) fetchingIdRef.current = null;
+          setLoading(false);
+          setIsFetchingMore(false);
         });
-      })
-      .catch((err) => {
-        console.error(err);
-        toast.error("Хатолик", "Маълумотларни юклашда хатолик");
-        setItems([]);
-        setRequisitionsMeta({});
-      })
-      .finally(() => {
-        if (fetchingIdRef.current === numId) fetchingIdRef.current = null;
-        setLoading(false);
-      });
-  }, [id, toast]);
+    },
+    [id, toast],
+  );
+
+  const handleLoadMore = useCallback(() => {
+    if (!loading && !isFetchingMore && hasMore) {
+      fetchData(page + 1);
+    }
+  }, [fetchData, loading, isFetchingMore, hasMore, page]);
+
+  const infiniteScrollRef = useInfiniteScroll({
+    hasMore,
+    isLoading: loading || isFetchingMore,
+    onLoadMore: handleLoadMore,
+  });
 
   useEffect(() => {
     const stateContractor = location.state?.contractor as
@@ -697,6 +736,15 @@ const ContractorDetailPage = () => {
                   })}
                 </tbody>
               </table>
+            )}
+            <div ref={infiniteScrollRef} className="h-4 w-full" />
+            {isFetchingMore && (
+              <div className="flex justify-center items-center py-4">
+                <Loader2 size={24} className="animate-spin text-[#635bff]" />
+                <span className="ml-2 text-sm text-gray-500">
+                  Юкланмоқда...
+                </span>
+              </div>
             )}
           </div>
         </div>
