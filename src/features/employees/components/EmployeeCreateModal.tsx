@@ -151,7 +151,9 @@ const EmployeeCreateModalComponent = ({
       modalData.fullName?.trim() &&
       modalData.phoneNumber?.trim() &&
       modalData.roles.length > 0 &&
-      (isEditMode || modalData.password?.trim())
+      (isEditMode || modalData.password?.trim()) &&
+      modalData.salary !== null &&
+      modalData.salary !== 0
     );
   }, [modalData, isEditMode]);
 
@@ -273,7 +275,9 @@ const EmployeeCreateModalComponent = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="status">Маош</Label>
+              <Label htmlFor="status">
+                Маош <span className="text-red-500">*</span>
+              </Label>
               <FormattedNumberInput
                 value={modalData.salary}
                 onChange={handleSalaryChange}

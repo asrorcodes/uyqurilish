@@ -1,4 +1,4 @@
-import { Search, X, Upload } from "lucide-react";
+import { Search, X, Upload, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMemo } from "react";
@@ -22,6 +22,7 @@ interface InventoryHistoryFiltersProps {
   buildings: Array<{ id: number; name: string }>;
   onImportExcelClick?: () => void;
   onExportExcelClick?: () => void;
+  onSettingsClick?: () => void;
 }
 
 export const InventoryHistoryFilters = ({
@@ -41,6 +42,7 @@ export const InventoryHistoryFilters = ({
   buildings,
   onImportExcelClick,
   onExportExcelClick,
+  onSettingsClick,
 }: InventoryHistoryFiltersProps) => {
   const { user } = useAuthStore();
   const isAdmin = user?.roles?.includes("ADMIN");
@@ -152,6 +154,18 @@ export const InventoryHistoryFilters = ({
             >
               <Upload size={18} className="rotate-180" />
               <span className="hidden sm:inline">Excel экспорт</span>
+            </Button>
+          )}
+
+          {onSettingsClick && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onSettingsClick}
+              className="h-9 px-2 text-gray-600 hover:text-gray-900 flex-shrink-0 ml-2"
+              title="Устунларни созлаш"
+            >
+              <Settings size={18} />
             </Button>
           )}
         </div>

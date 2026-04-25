@@ -181,6 +181,7 @@ const WorkCategoriesPage = () => {
           toast.error("Хатолик", result.error || "Янгилашда хатолик");
         }
       }
+      refetch();
     },
     [
       editingData,
@@ -314,6 +315,8 @@ const WorkCategoriesPage = () => {
           editable: true,
           maxLength: 1000,
           sortable: false,
+          render: (val: string | null) =>
+            val ? val : <span className="text-gray-400 italic">Изоҳ йўқ</span>,
         },
       ],
       actions: [

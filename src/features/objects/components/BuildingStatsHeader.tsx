@@ -44,7 +44,7 @@ export const BuildingStatsHeader = ({
           </p>
         </div>
         <div>
-          <p className="text-sm text-gray-600 mb-1">Жами</p>
+          <p className="text-sm text-gray-600 mb-1">Шартнома бюджети</p>
           <p className="font-medium text-gray-900">
             {(building.totalValue || 0).toLocaleString("en-US", {
               minimumFractionDigits: 0,
