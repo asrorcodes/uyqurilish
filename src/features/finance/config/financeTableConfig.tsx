@@ -66,7 +66,7 @@ export const useFinanceTableConfig = ({
         id: "type",
         label: "Тури",
         accessor: "type",
-        width: 2,
+        width: 5,
         sortable: true,
         editable: false,
         resizable: false,
@@ -86,7 +86,7 @@ export const useFinanceTableConfig = ({
         id: "date",
         label: "Сана ва вақт",
         accessor: "date",
-        width: 10,
+        width: 12,
         sortable: true,
         editable: true,
         render: (value: string | undefined, row: TransactionItem) => {

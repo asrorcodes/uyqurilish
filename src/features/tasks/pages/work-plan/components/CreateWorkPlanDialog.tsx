@@ -309,7 +309,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
             {!hideBuildingSectionSelect && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Бўлим
+                  Бўлим <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={buildingSectionId}
@@ -328,7 +328,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Категория
+                Категория <span className="text-red-500">*</span>
               </label>
               <EditableCombobox
                 value={categoryName}
@@ -343,7 +343,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Ресурс коди
+                Ресурс коди <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -359,7 +359,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
           <div className="grid grid-cols-[2fr,1fr,1fr] gap-4 mb-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Иш номи
+                Иш номи <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -372,7 +372,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Бирлик
+                Бирлик <span className="text-red-500">*</span>
               </label>
               <EditableCombobox
                 value={workTypeUnit}
@@ -387,7 +387,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Миқдор
+                Миқдор <span className="text-red-500">*</span>
               </label>
               <FormattedNumberInput
                 value={amount}
@@ -612,7 +612,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
               disabled={!isFormValid()}
               className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
                 isFormValid()
-                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  ? "bg-[#635bff] hover:bg-[#7200e0] text-white"
                   : "bg-gray-300 text-gray-500 cursor-not-allowed"
               }`}
             >

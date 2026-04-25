@@ -115,7 +115,7 @@ export function EditableCombobox({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[150px] p-0"
+        className="w-[250px] p-0"
         align="start"
         // NEW: Prevent event bubbling to parent
         onWheel={(e) => e.stopPropagation()}

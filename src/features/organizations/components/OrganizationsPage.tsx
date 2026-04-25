@@ -1,20 +1,20 @@
-import { Plus, Trash2, Search, Pencil } from 'lucide-react';
-import { useState, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { ConfirmDialog } from '@/components/common/confirm-dialog';
-import { useAppToast } from '@/components/common/toast';
-import { TablePagination } from '@/components/common/table-pagination';
-import { useOrganizations } from '../hooks/useOrganizations';
-import type { DataTableConfig } from '@/components/common/data-table/types';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { Plus, Trash2, Search, Pencil } from "lucide-react";
+import { useState, useCallback, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { useAppToast } from "@/components/common/toast";
+import { TablePagination } from "@/components/common/table-pagination";
+import { useOrganizations } from "../hooks/useOrganizations";
+import type { DataTableConfig } from "@/components/common/data-table/types";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import type {
   OrganizationCreateRequest,
   OrganizationItem,
   OrganizationUpdateRequest,
-} from '../types';
-import { DataTable } from '@/components/common/data-table';
-import { OrganizationCreateModal } from './OrgCreateModal';
+} from "../types";
+import { DataTable } from "@/components/common/data-table";
+import { OrganizationCreateModal } from "./OrgCreateModal";
 
 const OrganizationsPage = () => {
   const toast = useAppToast();
@@ -27,10 +27,10 @@ const OrganizationsPage = () => {
   const [modalData, setModalData] = useState<OrganizationCreateRequest>({
     id: null,
     comment: null,
-    name: '',
+    name: "",
     innNumber: null,
-    ownerFullName: '',
-    phoneNumber: '',
+    ownerFullName: "",
+    phoneNumber: "",
     startDate: null,
     endDate: null,
     email: null,
@@ -42,11 +42,11 @@ const OrganizationsPage = () => {
   });
 
   // Filter States (localStorage'da saqlanmaydi)
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
 
   // Sort States (for future use)
-  const [sorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>(
-    []
+  const [sorts] = useState<Array<{ field: string; direction: "asc" | "desc" }>>(
+    [],
   );
 
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -93,7 +93,7 @@ const OrganizationsPage = () => {
       handleCloseModal();
       setIsModalOpen(changeValue);
     },
-    [isModalOpen]
+    [isModalOpen],
   );
 
   const handleCloseModal = useCallback(() => {
@@ -101,10 +101,10 @@ const OrganizationsPage = () => {
     setModalData({
       id: null,
       comment: null,
-      name: '',
+      name: "",
       innNumber: null,
-      ownerFullName: '',
-      phoneNumber: '',
+      ownerFullName: "",
+      phoneNumber: "",
       startDate: null,
       endDate: null,
       email: null,
@@ -118,36 +118,36 @@ const OrganizationsPage = () => {
 
   const handleCreateSubmit = useCallback(async () => {
     if (!modalData.name?.trim()) {
-      toast.error('Хатолик', 'Ташкилот номи мажбурий');
+      toast.error("Хатолик", "Ташкилот номи мажбурий");
       return;
     }
 
     if (!modalData.ownerFullName?.trim()) {
-      toast.error('Хатолик', 'Рахбар Ф.И.О мажбурий');
+      toast.error("Хатолик", "Рахбар Ф.И.О мажбурий");
       return;
     }
 
     if (!modalData.phoneNumber?.trim()) {
-      toast.error('Хатолик', 'Телефон рақам мажбурий');
+      toast.error("Хатолик", "Телефон рақам мажбурий");
       return;
     }
 
     if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-      toast.error('Хатолик', 'Телефон рақам формати: +998XXXXXXXXX');
+      toast.error("Хатолик", "Телефон рақам формати: +998XXXXXXXXX");
       return;
     }
 
     const success = isEditing
       ? await updateOrganization(
           modalData.id!,
-          modalData as OrganizationUpdateRequest
+          modalData as OrganizationUpdateRequest,
         )
       : await createOrganization(modalData);
     if (success) {
       handleCloseModal();
       toast.success(
-        'Муваффақиятли',
-        `${isEditing ? 'Ташкилот ўзгартирилди' : 'Янги ташкилот яратилди'}`
+        "Муваффақиятли",
+        `${isEditing ? "Ташкилот ўзгартирилди" : "Янги ташкилот яратилди"}`,
       );
       refetch();
     }
@@ -157,7 +157,7 @@ const OrganizationsPage = () => {
     (id: number) => {
       setDeleteDialog({ open: true, id });
     },
-    [toast]
+    [toast],
   );
 
   const handleEditClick = useCallback((row: OrganizationItem) => {
@@ -170,16 +170,16 @@ const OrganizationsPage = () => {
     if (deleteDialog.id) {
       const result = await deleteOrganization(deleteDialog.id);
       if (result.success) {
-        toast.success('Muvaffaqiyatli', `Obyekt o'chirildi`);
+        toast.success("Muvaffaqiyatli", `Obyekt o'chirildi`);
       } else {
-        toast.error('Хатолик', result.message || "Ўчиришда хатолик");
+        toast.error("Хатолик", result.message || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });
   }, [deleteDialog.id, deleteOrganization, toast]);
 
   const handleFileChange = async (
-    event: React.ChangeEvent<HTMLInputElement>
+    event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     // Timeout'ni bekor qilish - fayl tanlandi
     if (uploadTimeoutRef.current) {
@@ -193,7 +193,7 @@ const OrganizationsPage = () => {
 
     // Reset file input
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
 
     // Agar fayl tanlanmagan bo'lsa (bekor qilingan), state'ni tozalash
@@ -210,31 +210,31 @@ const OrganizationsPage = () => {
     }
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Хатолик', 'Фақат расм файллари юклаш мумкин');
+    if (!file.type.startsWith("image/")) {
+      toast.error("Хатолик", "Фақат расм файллари юклаш мумкин");
       setUploadingBuildingId(null);
       return;
     }
 
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('Хатолик', "Расм ҳажми 10MB дан катта бўлмаслиги керак");
+      toast.error("Хатолик", "Расм ҳажми 10MB дан катта бўлмаслиги керак");
       setUploadingBuildingId(null);
       return;
     }
 
     try {
       //   await uploadBuildingImage(currentBuildingId, file);
-      toast.success('Muvaffaqiyatli', 'Rasm muvaffaqiyatli yuklandi');
+      toast.success("Muvaffaqiyatli", "Rasm muvaffaqiyatli yuklandi");
       // Refresh buildings data
       refetch();
     } catch (error: any) {
-      console.error('Image upload error:', error);
+      console.error("Image upload error:", error);
       const errorMessage =
         error?.response?.data?.message ||
         error.message ||
-        'Расм юклашда хатолик';
-      toast.error('Хатолик', errorMessage);
+        "Расм юклашда хатолик";
+      toast.error("Хатолик", errorMessage);
     } finally {
       setUploadingBuildingId(null);
       currentUploadingBuildingIdRef.current = null;
@@ -244,59 +244,59 @@ const OrganizationsPage = () => {
   const tableConfig: DataTableConfig<OrganizationItem> = {
     columns: [
       {
-        id: 'name',
-        label: 'Ташкилот номи',
-        accessor: 'name',
+        id: "name",
+        label: "Ташкилот номи",
+        accessor: "name",
         editable: false,
       },
       {
-        id: 'innNumber',
-        label: 'ИНН',
-        accessor: 'innNumber',
+        id: "innNumber",
+        label: "ИНН",
+        accessor: "innNumber",
         editable: false,
       },
       {
-        id: 'ownerFullName',
-        label: 'Раҳбар Ф.И.О',
-        accessor: 'ownerFullName',
+        id: "ownerFullName",
+        label: "Раҳбар Ф.И.О",
+        accessor: "ownerFullName",
         editable: false,
       },
       {
-        id: 'phoneNumber',
-        label: 'Телефон рақами',
-        accessor: 'phoneNumber',
+        id: "phoneNumber",
+        label: "Телефон рақами",
+        accessor: "phoneNumber",
         editable: false,
       },
       {
-        id: 'email',
-        label: 'Електрон почта',
-        accessor: 'email',
+        id: "email",
+        label: "Електрон почта",
+        accessor: "email",
         editable: false,
       },
       {
-        id: 'businessType',
-        label: 'Бизнес тури',
-        accessor: 'businessType',
+        id: "businessType",
+        label: "Бизнес тури",
+        accessor: "businessType",
         editable: false,
       },
       {
-        id: 'status',
-        label: 'Статус',
-        accessor: 'status',
+        id: "status",
+        label: "Статус",
+        accessor: "status",
         editable: false,
       },
       {
-        id: 'tariff',
-        label: 'Тариф номи',
-        accessor: 'tariff',
+        id: "tariff",
+        label: "Тариф номи",
+        accessor: "tariff",
         editable: false,
       },
     ],
     actions: [
       {
-        label: 'Tahrirlash',
+        label: "Tahrirlash",
         icon: <Pencil size={16} className="text-gray" />,
-        variant: 'outline',
+        variant: "outline",
         onClick: (row) => {
           handleEditClick(row);
         },
@@ -305,7 +305,7 @@ const OrganizationsPage = () => {
       {
         label: "Ўчириш",
         icon: <Trash2 size={16} className="text-red-600" />,
-        variant: 'destructive',
+        variant: "destructive",
         onClick: (row) => {
           handleDeleteClick(row.id);
         },
@@ -321,7 +321,7 @@ const OrganizationsPage = () => {
     {
       minHeight: 400,
       topOffset: 0,
-    }
+    },
   );
 
   // Column visibility and order
@@ -341,7 +341,7 @@ const OrganizationsPage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Yuklanmoqda...</p>
+          <p className="text-gray-600">Юкланмоқда...</p>
         </div>
       </div>
     );

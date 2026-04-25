@@ -490,6 +490,8 @@ export const ResourcesSection = memo(function ResourcesSection({
                                       <Input
                                         placeholder="Код"
                                         value={newResourceForm.code}
+                                        maxLength={30}
+                                        minLength={2}
                                         onChange={(e) =>
                                           onNewResourceFormChange({
                                             code: e.target.value,

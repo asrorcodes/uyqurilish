@@ -1,4 +1,11 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  lazy,
+  Suspense,
+  useRef,
+} from "react";
 import {
   useParams,
   useNavigate,
@@ -33,6 +40,7 @@ import {
   getBuildingSectionsByBuildingId,
   createBuildingSection,
   updateBuildingSection,
+  deleteBuildingSection,
   type BuildingSectionCreateRequest,
   type BuildingSectionUpdateRequest,
 } from "@/shared/common/buildingSectionApi";
@@ -78,24 +86,72 @@ const BuildingDetailPage = () => {
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
   const [activePtoTab, setActivePtoTab] = useState<
     "sections" | "board" | "work-plan" | "resources" | "reports" | "documents"
-  >("reports");
+  >(() => {
+    const validTabs = [
+      "board",
+      "resources",
+      "sections",
+      "work-plan",
+      "reports",
+      "documents",
+    ];
+    const resourceSubTabs = ["material", "instrument", "technique"];
+
+    // 1. URL dan o'qish
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    const mappedFromUrl = resourceSubTabs.includes(tab ?? "")
+      ? "resources"
+      : tab;
+    if (mappedFromUrl && validTabs.includes(mappedFromUrl))
+      return mappedFromUrl as
+        | "sections"
+        | "board"
+        | "work-plan"
+        | "resources"
+        | "reports"
+        | "documents";
+
+    // 2. sessionStorage dan o'qish
+    const saved = sessionStorage.getItem(
+      `building-active-tab-${new URLSearchParams(window.location.search).get("buildingId") || id}`,
+    );
+    if (saved && validTabs.includes(saved))
+      return saved as
+        | "sections"
+        | "board"
+        | "work-plan"
+        | "resources"
+        | "reports"
+        | "documents";
+
+    return "reports";
+  });
 
   const buildingId = id ? parseInt(id) : null;
 
-  // PTO: URL ?tab=board yoki ?tab=resources dan active tab ni sinxronlash
+  // Faol tabni sessionStorage ga saqlash
+  useEffect(() => {
+    if (id) {
+      sessionStorage.setItem(`building-active-tab-${id}`, activePtoTab);
+    }
+  }, [activePtoTab, id]);
+
+  // PTO: URL ?tab= dan active tab ni sinxronlash (faqat to'g'ridan-to'g'ri URL o'tishda)
   useEffect(() => {
     if ((!isPTO && !isAccountant && !isAdmin) || !id) return;
     const tab = searchParams.get("tab");
+    const resourceSubTabs = ["material", "instrument", "technique"];
+    const mapped = resourceSubTabs.includes(tab ?? "") ? "resources" : tab;
     if (
-      tab === "board" ||
-      tab === "resources" ||
-      tab === "sections" ||
-      tab === "work-plan" ||
-      tab === "reports" ||
-      tab === "documents"
+      mapped === "board" ||
+      mapped === "resources" ||
+      mapped === "sections" ||
+      mapped === "work-plan" ||
+      mapped === "reports" ||
+      mapped === "documents"
     ) {
       setActivePtoTab(
-        tab as
+        mapped as
           | "sections"
           | "board"
           | "work-plan"
@@ -104,11 +160,14 @@ const BuildingDetailPage = () => {
           | "documents",
       );
     }
-  }, [isPTO, id, searchParams]);
+  }, [isPTO, isAccountant, isAdmin, id, searchParams]);
 
   // States
   const [sections, setSections] = useState<BuildingSection[]>([]);
   const [sectionsLoading, setSectionsLoading] = useState(false);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<BuildingSection | null>(
     null,
@@ -156,34 +215,72 @@ const BuildingDetailPage = () => {
     loadBuilding();
   }, [loadBuilding]);
 
-  const loadSections = useCallback(async () => {
-    if (!buildingId) return;
-    setSectionsLoading(true);
-    try {
-      const response = await getBuildingSectionsByBuildingId(buildingId);
-      setSections(response.data || []);
-    } catch (error) {
-      console.error("Error loading sections:", error);
-      toast.error("Хатолик", "Бўлимларни юклашда хатолик");
-    } finally {
-      setSectionsLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buildingId]);
+  const loadSections = useCallback(
+    async (resetFlag: any = false) => {
+      if (!buildingId) return;
+      const reset = resetFlag === true;
+      const targetPage = reset ? 0 : page;
+
+      if (reset) setSectionsLoading(true);
+
+      try {
+        const response = await getBuildingSectionsByBuildingId(
+          buildingId,
+          targetPage,
+          10,
+        );
+        const resData = response.data || [];
+
+        if (reset) {
+          setSections(resData);
+        } else {
+          setSections((prev) => [...prev, ...resData]);
+        }
+
+        setHasMore(resData.length === 10);
+        setPage(targetPage + 1);
+      } catch (error) {
+        console.error("Error loading sections:", error);
+        toast.error("Хатолик", "Бўлимларни юклашда хатолик");
+      } finally {
+        if (reset) setSectionsLoading(false);
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [buildingId, page],
+  );
+
+  const lastElementRef = useCallback(
+    (node: HTMLDivElement) => {
+      if (sectionsLoading) return;
+      if (observerRef.current) observerRef.current.disconnect();
+
+      observerRef.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasMore) {
+          loadSections(false);
+        }
+      });
+
+      if (node) observerRef.current.observe(node);
+    },
+    [sectionsLoading, hasMore, loadSections],
+  );
 
   // Load sections
   useEffect(() => {
     if (buildingId) {
-      loadSections();
+      loadSections(true);
     }
-  }, [buildingId, loadSections]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildingId]);
 
   // Reload sections when returning to the sections tab
   useEffect(() => {
     if (activePtoTab === "sections" && buildingId) {
-      loadSections();
+      loadSections(true);
     }
-  }, [activePtoTab, buildingId, loadSections]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePtoTab, buildingId]);
 
   const handleAddSection = () => {
     setEditingSection(null);
@@ -235,7 +332,7 @@ const BuildingDetailPage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Yuklanmoqda...</p>
+          <p className="text-gray-600">Юкланмоқда...</p>
         </div>
       </div>
     );
@@ -384,7 +481,11 @@ const BuildingDetailPage = () => {
                         ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
                         : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
                     )}
-                    onClick={() => setActivePtoTab("sections")}
+                    onClick={() => {
+                      setActivePtoTab("sections");
+                      if (id)
+                        setSearchParams({ tab: "sections", buildingId: id });
+                    }}
                   >
                     <Folder className="size-4" />
                     Бўлимлар
@@ -406,9 +507,7 @@ const BuildingDetailPage = () => {
                         onClick={() => {
                           setActivePtoTab("board");
                           if (id) {
-                            navigate(`/objects/${id}?buildingId=${id}`, {
-                              replace: true,
-                            });
+                            setSearchParams({ tab: "board", buildingId: id });
                           }
                         }}
                       >
@@ -519,24 +618,45 @@ const BuildingDetailPage = () => {
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
                 </div>
               ) : sections.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                  {sections.map((section) => (
-                    <BuildingSectionCard
-                      key={section.id}
-                      section={section}
-                      isAccountant={isAccountant}
-                      onEdit={handleEditSection}
-                      onUploadSuccess={loadSections}
-                      onClick={() => {
-                        if (!isAccountant) {
-                          navigate(
-                            `/objects/${buildingId}/sections/${section.id}`,
-                          );
-                        }
-                      }}
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {sections.map((section, index) => {
+                      const CardComponent = (
+                        <BuildingSectionCard
+                          section={section}
+                          isAccountant={isAccountant}
+                          onEdit={handleEditSection}
+                          onUploadSuccess={() => loadSections(true)}
+                          onPreviewImage={(url, name) => {
+                            setPreviewImage(url);
+                            setPreviewImageName(name);
+                          }}
+                          onClick={() => {
+                            if (!isAccountant) {
+                              navigate(
+                                `/objects/${buildingId}/sections/${section.id}`,
+                              );
+                            }
+                          }}
+                        />
+                      );
+
+                      if (sections.length === index + 1) {
+                        return (
+                          <div ref={lastElementRef} key={section.id}>
+                            {CardComponent}
+                          </div>
+                        );
+                      }
+                      return <div key={section.id}>{CardComponent}</div>;
+                    })}
+                  </div>
+                  {!sectionsLoading && hasMore && sections.length > 0 && (
+                    <div className="text-center py-4">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="text-center py-8 text-gray-500">
                   Бўлимлар топилмади
@@ -675,6 +795,20 @@ const BuildingDetailPage = () => {
           setSectionDialogOpen(false);
           setEditingSection(null);
         }}
+        onDelete={async (sectionId) => {
+          try {
+            await deleteBuildingSection(sectionId);
+            toast.success("Муваффақиятли", "Бўлим ўчирилди");
+            await loadSections(true);
+            return { success: true };
+          } catch (error: any) {
+            toast.error(
+              "Хатолик",
+              error?.response?.data?.message || "Ўчиришда хатолик",
+            );
+            return { success: false, error: error?.response?.data?.message };
+          }
+        }}
         onSubmit={async (data) => {
           if (!buildingId)
             return { success: false, error: "Building ID топилмади" };
@@ -707,7 +841,7 @@ const BuildingDetailPage = () => {
               await createBuildingSection(createData);
               toast.success("Муваффақиятли", "Bo'lim qo'shildi");
             }
-            await loadSections();
+            await loadSections(true);
             return { success: true };
           } catch (error: any) {
             console.error("Section save error:", error);

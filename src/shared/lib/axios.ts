@@ -2,6 +2,15 @@ import axios, { AxiosError } from "axios";
 import type { InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
+/** Auth session tugaganda xato toast'larni suppress qilish uchun flag */
+let _isAuthRedirecting = false;
+export function isAuthRedirecting() {
+  return _isAuthRedirecting;
+}
+export function resetAuthRedirecting() {
+  _isAuthRedirecting = false;
+}
+
 const BASE_URL =
   import.meta.env.VITE_API_URL || "http://195.158.16.140:8083/api/v1";
 
@@ -81,6 +90,7 @@ api.interceptors.response.use(
 
         if (!success) {
           // refresh() ichida logout allaqachon chaqirilgan
+          _isAuthRedirecting = true;
           processQueue(error, null);
           return Promise.reject(error);
         }
@@ -95,6 +105,7 @@ api.interceptors.response.use(
         }
         return api(originalRequest);
       } catch (refreshError) {
+        _isAuthRedirecting = true;
         processQueue(refreshError as AxiosError, null);
         return Promise.reject(refreshError);
       } finally {

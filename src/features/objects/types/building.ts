@@ -10,6 +10,7 @@ export interface BuildingItem {
   endDate: string;
   totalValue: number;
   totalAmountMoney: string;
+  moneyType: string;
   status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED";
   usedAmount: number;
   usedMoneyAmount: string;

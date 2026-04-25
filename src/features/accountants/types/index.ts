@@ -45,6 +45,8 @@ export interface StaffTransactionItem {
   id: number;
   createdAt: string;
   amount: number;
+  month: string;
+  year: number;
   comment?: string | null;
 }
 

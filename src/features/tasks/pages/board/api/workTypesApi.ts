@@ -31,3 +31,23 @@ export const getWorkTypes = async (params?: {
   });
   return response.data;
 };
+
+export const getWorkCategoryTypes = async (params?: {
+  categoryId?: number;
+  search?: string;
+  page?: number;
+  size?: number;
+}) => {
+  const response = await api.get<{
+    data: WorkType[];
+    metadata: { page: number; size: number; total: number };
+  }>("/works/categories/types", {
+    params: {
+      categoryId: params?.categoryId,
+      search: params?.search,
+      page: params?.page ?? 0,
+      size: params?.size ?? 1000,
+    },
+  });
+  return response.data;
+};

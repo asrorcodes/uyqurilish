@@ -525,7 +525,7 @@ export const CurrencyConversionDialog = ({
               <Label htmlFor="fromAmount">
                 {moneyTypes.find((m) => m.id === fromMoneyTypeId)?.code ||
                   "From"}{" "}
-                миқдори
+                миқдори <span className="text-red-500">*</span>
               </Label>
               <FormattedNumberInput
                 value={fromAmount}
@@ -633,7 +633,7 @@ export const CurrencyConversionDialog = ({
             <div className="space-y-2">
               <Label htmlFor="toAmount">
                 {moneyTypes.find((m) => m.id === toMoneyTypeId)?.code || "To"}{" "}
-                миқдори
+                миқдори <span className="text-red-500">*</span>
               </Label>
               <FormattedNumberInput
                 value={toAmount}

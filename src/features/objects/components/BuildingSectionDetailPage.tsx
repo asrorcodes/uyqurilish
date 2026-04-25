@@ -31,6 +31,7 @@ const BuildingSectionDetailPage = () => {
   const { moneyTypes } = useMoneyTypes();
   const isPTO = user?.roles?.includes("PTO");
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
+  const isAdmin = user?.roles?.includes("ADMIN");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   const buildingId = id ? parseInt(id) : null;
@@ -300,7 +301,7 @@ const BuildingSectionDetailPage = () => {
       {/* Content */}
       <div className="flex-1 px-2 space-y-6">
         {/* Title and Actions */}
-        {isPTO && (
+        {(isPTO || isAdmin) && (
           <WorkPlan
             hideBuildingFilter
             initialBuildingId={buildingId}
