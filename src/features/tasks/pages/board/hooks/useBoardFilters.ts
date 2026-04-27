@@ -45,8 +45,8 @@ export const useBrigadirsQuery = (
       forWarehouseman ? "warehouseman" : "default",
     ],
     queryFn: async () => {
-      const res = await getBrigadirs(requiredWorkId);
-      return res.data || [];
+      const list = await getBrigadirs(requiredWorkId);
+      return Array.isArray(list) ? list : [];
     },
     staleTime: 5 * 60 * 1000, // 5 minut
   });
