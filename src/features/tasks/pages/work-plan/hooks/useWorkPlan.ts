@@ -412,7 +412,7 @@ export const useMoneyTypes = () => {
 };
 
 export const useBrigadirs = (requiredWorkId?: number) => {
-  const [brigadirs, setBrigadirs] = useState([]);
+  const [brigadirs, setBrigadirs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -420,8 +420,8 @@ export const useBrigadirs = (requiredWorkId?: number) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await getBrigadirs(requiredWorkId);
-      setBrigadirs(res.data || []);
+      const list = await getBrigadirs(requiredWorkId);
+      setBrigadirs(Array.isArray(list) ? list : []);
     } catch (err: any) {
       console.error("Brigadirs API Error:", err);
       setError(err.message || "Биргадорлар юклашда хатолик");
