@@ -1,14 +1,24 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getResourceRequisitions,
   getResourceRequisitionItems,
   getArchivedResourceRequisitions,
 } from '../api/resourceBoardApi';
 import type { ResourceRequisitionWithUI } from '../types';
+import {
+  RESOURCE_BOARD_ARCHIVED_KEY,
+  RESOURCE_BOARD_ARCHIVED_PAGE,
+  RESOURCE_BOARD_ARCHIVED_SIZE,
+  RESOURCE_BOARD_CACHE_GC_TIME,
+  RESOURCE_BOARD_CACHE_STALE_TIME,
+  RESOURCE_BOARD_ITEMS_KEY,
+  RESOURCE_BOARD_KEY,
+  RESOURCE_BOARD_REQUISITIONS_KEY,
+} from './constants';
 
 export const useResourceBoard = (
-  page: number,
   pageSize: number,
   debouncedSearch: string,
   setRequisitions: Dispatch<SetStateAction<ResourceRequisitionWithUI[]>>,
@@ -22,91 +32,152 @@ export const useResourceBoard = (
   setArchivedRequisitions?: Dispatch<SetStateAction<ResourceRequisitionWithUI[]>>,
   setTotalArchivedCount?: (count: number) => void
 ) => {
-  const [isLoadingRequisitions, setIsLoadingRequisitions] = useState(true);
-  const [isLoadingArchived, setIsLoadingArchived] = useState(false);
+  const queryClient = useQueryClient();
   const [loadingItemsMap, setLoadingItemsMap] = useState<Map<number, boolean>>(
     new Map()
   );
 
-  const fetchRequisitions = useCallback(async (silent = false) => {
-    if (!silent) setIsLoadingRequisitions(true);
-    try {
-      const res = await getResourceRequisitions(
-        page,
-        pageSize,
-        debouncedSearch
+  const requisitionsQueryKey = useMemo(
+    () => [
+      RESOURCE_BOARD_KEY,
+      RESOURCE_BOARD_REQUISITIONS_KEY,
+      pageSize,
+      debouncedSearch,
+    ],
+    [pageSize, debouncedSearch],
+  );
+
+  const archivedQueryKey = useMemo(
+    () => [RESOURCE_BOARD_KEY, RESOURCE_BOARD_ARCHIVED_KEY, debouncedSearch],
+    [debouncedSearch],
+  );
+
+  const requisitionsQuery = useInfiniteQuery({
+    queryKey: requisitionsQueryKey,
+    queryFn: ({ pageParam }) =>
+      getResourceRequisitions(pageParam, pageSize, debouncedSearch),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const total = lastPage.metadata?.total ?? 0;
+      const loaded = allPages.reduce((sum, p) => sum + (p.data?.length ?? 0), 0);
+      return loaded < total ? allPages.length : undefined;
+    },
+    staleTime: RESOURCE_BOARD_CACHE_STALE_TIME,
+    gcTime: RESOURCE_BOARD_CACHE_GC_TIME,
+  });
+
+  const archivedQuery = useQuery({
+    queryKey: archivedQueryKey,
+    queryFn: () =>
+      getArchivedResourceRequisitions(
+        RESOURCE_BOARD_ARCHIVED_PAGE,
+        RESOURCE_BOARD_ARCHIVED_SIZE,
+        debouncedSearch,
+      ),
+    enabled: false,
+    staleTime: RESOURCE_BOARD_CACHE_STALE_TIME,
+    gcTime: RESOURCE_BOARD_CACHE_GC_TIME,
+  });
+
+  useEffect(() => {
+    const pages = requisitionsQuery.data?.pages;
+    if (!pages?.length) return;
+    const merged = pages.flatMap((p) => p.data || []);
+
+    // Yangi ma'lumotlarni oldingi UI holati (isExpanded, groups) bilan birlashtiramiz
+    setRequisitions((prev) => {
+      const prevMap = new Map<number, ResourceRequisitionWithUI>(
+        prev.map((r) => [r.id, r])
       );
-      const fresh = res.data || [];
 
-      // Yangi ma'lumotlarni oldingi UI holati (isExpanded, groups) bilan birlashtiramiz
-      setRequisitions((prev) => {
-        // Birinchi sahifa: mavjud ro'yxatni yangilab chiqamiz
-        if (page === 0) {
-          const prevMap = new Map<number, ResourceRequisitionWithUI>(
-            prev.map((r) => [r.id, r])
-          );
-
-          return fresh.map((item) => {
-            const before = prevMap.get(item.id);
-            if (before) {
-              return {
-                ...item,
-                isExpanded: before.isExpanded,
-                groups: before.groups,
-              };
-            }
-            return item;
-          });
-        }
-
-        // Keyingi sahifalar: faqat yangi (oldin bo'lmagan) elementlarni qo'shamiz
-        const existingIds = new Set(prev.map((r) => r.id));
-        const newItems: ResourceRequisitionWithUI[] = fresh
-          .filter((item) => !existingIds.has(item.id))
-          .map((item) => ({
+      return merged.map((item) => {
+        const before = prevMap.get(item.id);
+        if (before) {
+          return {
             ...item,
-            isExpanded: false,
-            groups: undefined,
-          }));
-
-        return [...prev, ...newItems];
-      });
-      setTotalCount(res.metadata?.total || 0);
-
-      // Extract summary counts from metadata.other
-      if (setSummaryCounts) {
-        if (res.metadata?.other) {
-          const requests =
-            res.metadata.other.find((item) => item.type === 'REQUESTS')
-              ?.count || 0;
-          const inProgress =
-            res.metadata.other.find((item) => item.type === 'IN_PROGRESS')
-              ?.count || 0;
-          const send =
-            res.metadata.other.find((item) => item.type === 'SEND')?.count || 0;
-          const done =
-            res.metadata.other.find((item) => item.type === 'DONE')?.count || 0;
-
-          setSummaryCounts({ requests, inProgress, send, done });
-        } else {
-          // Agar metadata.other bo'lmasa, default qiymatlar bilan set qilamiz
-          setSummaryCounts({ requests: 0, inProgress: 0, send: 0, done: 0 });
+            isExpanded: before.isExpanded,
+            groups: before.groups,
+          };
         }
+        return {
+          ...item,
+          isExpanded: false,
+          groups: undefined,
+        };
+      });
+    });
+    const firstPage = pages[0];
+    setTotalCount(firstPage?.metadata?.total || 0);
+
+    // Extract summary counts from metadata.other
+    if (setSummaryCounts) {
+      if (firstPage?.metadata?.other) {
+        const requests =
+          firstPage.metadata.other.find((item) => item.type === 'REQUESTS')
+            ?.count || 0;
+        const inProgress =
+          firstPage.metadata.other.find((item) => item.type === 'IN_PROGRESS')
+            ?.count || 0;
+        const send =
+          firstPage.metadata.other.find((item) => item.type === 'SEND')?.count || 0;
+        const done =
+          firstPage.metadata.other.find((item) => item.type === 'DONE')?.count || 0;
+
+        setSummaryCounts({ requests, inProgress, send, done });
+      } else {
+        // Agar metadata.other bo'lmasa, default qiymatlar bilan set qilamiz
+        setSummaryCounts({ requests: 0, inProgress: 0, send: 0, done: 0 });
       }
-    } catch (error) {
-      console.error('Error loading resource requisitions:', error);
-    } finally {
-      if (!silent) setIsLoadingRequisitions(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, pageSize, debouncedSearch, setSummaryCounts]);
+  }, [requisitionsQuery.data, setRequisitions, setSummaryCounts, setTotalCount]);
+
+  useEffect(() => {
+    if (!setArchivedRequisitions || !setTotalArchivedCount) return;
+    const res = archivedQuery.data;
+    if (!res) return;
+
+    const fresh = res.data || [];
+    setArchivedRequisitions(
+      fresh.map((item) => ({ ...item, isExpanded: false, groups: undefined }))
+    );
+    setTotalArchivedCount(res.metadata?.total ?? 0);
+  }, [archivedQuery.data, setArchivedRequisitions, setTotalArchivedCount]);
+
+  const refreshRequisitions = useCallback(async () => {
+    await queryClient.invalidateQueries({
+      queryKey: [RESOURCE_BOARD_KEY, RESOURCE_BOARD_REQUISITIONS_KEY],
+    });
+  }, [queryClient]);
+
+  const loadMoreRequisitions = useCallback(async () => {
+    if (!requisitionsQuery.hasNextPage || requisitionsQuery.isFetchingNextPage) {
+      return;
+    }
+    await requisitionsQuery.fetchNextPage();
+  }, [requisitionsQuery]);
 
   const loadItems = useCallback(
     async (id: number, silent = false) => {
       if (!silent) setLoadingItemsMap((prev) => new Map(prev).set(id, true));
 
       try {
-        const res = await getResourceRequisitionItems(id, debouncedSearch);
+        const queryKey = [
+          RESOURCE_BOARD_KEY,
+          RESOURCE_BOARD_ITEMS_KEY,
+          id,
+          debouncedSearch,
+        ] as const;
+
+        if (silent) {
+          await queryClient.invalidateQueries({ queryKey, exact: true });
+        }
+
+        const res = await queryClient.fetchQuery({
+          queryKey,
+          queryFn: () => getResourceRequisitionItems(id, debouncedSearch),
+          staleTime: RESOURCE_BOARD_CACHE_STALE_TIME,
+          gcTime: RESOURCE_BOARD_CACHE_GC_TIME,
+        });
         const raw = res.data || ({} as any);
 
         const groups = {
@@ -144,7 +215,7 @@ export const useResourceBoard = (
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [debouncedSearch, setArchivedRequisitions]
+    [debouncedSearch, queryClient, setArchivedRequisitions]
   );
 
   const isLoadingItems = useCallback(
@@ -152,36 +223,25 @@ export const useResourceBoard = (
     [loadingItemsMap]
   );
 
-  const fetchArchivedRequisitions = useCallback(
-    async (silent = false) => {
+  const fetchArchivedRequisitions = useCallback(async () => {
       if (!setArchivedRequisitions || !setTotalArchivedCount) return;
-      if (!silent) setIsLoadingArchived(true);
-      try {
-        const res = await getArchivedResourceRequisitions(
-          0,
-          100,
-          debouncedSearch
-        );
-        const fresh = res.data || [];
-        setArchivedRequisitions(
-          fresh.map((item) => ({ ...item, isExpanded: false, groups: undefined }))
-        );
-        setTotalArchivedCount(res.metadata?.total ?? 0);
-      } catch (error) {
-        console.error('Error loading archived resource requisitions:', error);
-      } finally {
-        if (!silent) setIsLoadingArchived(false);
+      const res = await archivedQuery.refetch();
+      if (res.error) {
+        console.error('Error loading archived resource requisitions:', res.error);
       }
-    },
-    [debouncedSearch, setArchivedRequisitions, setTotalArchivedCount]
-  );
+    }, [archivedQuery, setArchivedRequisitions, setTotalArchivedCount]);
 
   return {
-    fetchRequisitions,
+    refreshRequisitions,
+    loadMoreRequisitions,
+    hasMoreRequisitions: Boolean(requisitionsQuery.hasNextPage),
     loadItems,
-    isLoadingRequisitions,
+    isLoadingRequisitions:
+      requisitionsQuery.isLoading ||
+      (requisitionsQuery.isFetching && !requisitionsQuery.isFetchingNextPage),
+    isLoadingMoreRequisitions: requisitionsQuery.isFetchingNextPage,
     isLoadingItems,
     fetchArchivedRequisitions,
-    isLoadingArchived,
+    isLoadingArchived: archivedQuery.isLoading || archivedQuery.isFetching,
   };
 };

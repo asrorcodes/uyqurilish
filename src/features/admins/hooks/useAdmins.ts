@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminsGet,
   adminCreate,
@@ -15,70 +16,49 @@ import type {
 } from '../types/index';
 import { organizationsGet } from '@/features/organizations/api/organizationsApi';
 import type { OrganizationItem } from '@/features/organizations/types';
+import {
+  ADMINS_CACHE_GC_TIME,
+  ADMINS_CACHE_STALE_TIME,
+  adminsKeys,
+} from './constants';
 
 // ======================================
 // EMPLOYEES HOOK
 // ======================================
 
 export const useAdmins = (params: AdminsParams) => {
-  const [admins, setAdmins] = useState<AdminItem[]>([]);
-  const [organizations, setOrganizations] = useState<OrganizationItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const adminsQueryKey = useMemo(() => adminsKeys.list(params), [params]);
+
+  const adminsQuery = useQuery({
+    queryKey: adminsQueryKey,
+    queryFn: () => adminsGet(params),
+    staleTime: ADMINS_CACHE_STALE_TIME,
+    gcTime: ADMINS_CACHE_GC_TIME,
   });
 
-  const fetchEmployees = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await adminsGet(params);
-      setAdmins(res.data || []);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error('API Error:', err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Маълумот юклашда хатолик юз берди";
-      setError(errorMessage);
-      setAdmins([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const organizationsQuery = useQuery({
+    queryKey: adminsKeys.organizations(),
+    queryFn: () => organizationsGet({ page: 0, size: 1000, sorts: [] }),
+    staleTime: ADMINS_CACHE_STALE_TIME,
+    gcTime: ADMINS_CACHE_GC_TIME,
+  });
 
-  const fetchOrganizations = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await organizationsGet({ page: 0, size: 1000, sorts: [] });
-      setOrganizations(res.data || []);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error('API Error:', err);
-      setError(err.message || "Маълумот юклашда хатолик юз берди");
-      setOrganizations([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const createMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: AdminCreateRequest }) =>
+      adminCreate(id, data),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: AdminUpdateRequest }) =>
+      adminUpdate(id, data),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => adminDelete(id),
+  });
 
-  useEffect(() => {
-    fetchEmployees();
-    fetchOrganizations();
-  }, [
-    params.page,
-    params.size,
-    params.search,
-    params.status,
-    params.buildingId,
-    params.roleId,
-    params.sorts,
-  ]);
+  const refetchAdmins = async () => {
+    await queryClient.invalidateQueries({ queryKey: adminsKeys.all });
+  };
 
   // ======================================
   // CRUD OPERATIONS
@@ -86,8 +66,8 @@ export const useAdmins = (params: AdminsParams) => {
 
   const createAdmin = async (id: number, data: AdminCreateRequest) => {
     try {
-      await adminCreate(id, data);
-      await fetchEmployees();
+      await createMutation.mutateAsync({ id, data });
+      await refetchAdmins();
       return { success: true };
     } catch (err: any) {
       console.error('Create Error:', err);
@@ -101,8 +81,8 @@ export const useAdmins = (params: AdminsParams) => {
 
   const updateAdmin = async (id: number, data: AdminUpdateRequest) => {
     try {
-      await adminUpdate(id, data);
-      await fetchEmployees();
+      await updateMutation.mutateAsync({ id, data });
+      await refetchAdmins();
       return { success: true };
     } catch (err: any) {
       console.error('Update Error:', err);
@@ -116,8 +96,8 @@ export const useAdmins = (params: AdminsParams) => {
 
   const deleteAdmin = async (id: number) => {
     try {
-      await adminDelete(id);
-      await fetchEmployees();
+      await deleteMutation.mutateAsync(id);
+      await refetchAdmins();
       return { success: true };
     } catch (err: any) {
       console.error('Delete Error:', err);
@@ -130,16 +110,24 @@ export const useAdmins = (params: AdminsParams) => {
   };
 
   return {
-    admins,
-    organizations,
-    loading,
-    error,
-    metadata,
+    admins: (adminsQuery.data?.data as AdminItem[] | undefined) ?? [],
+    organizations:
+      (organizationsQuery.data?.data as OrganizationItem[] | undefined) ?? [],
+    loading: adminsQuery.isLoading || organizationsQuery.isLoading,
+    error:
+      (adminsQuery.error as any)?.response?.data?.message ||
+      (adminsQuery.error as Error | null)?.message ||
+      null,
+    metadata: adminsQuery.data?.metadata ?? {
+      page: 0,
+      size: 10,
+      total: 0,
+    },
     // CRUD
     createAdmin,
     updateAdmin,
     deleteAdmin,
-    refetch: fetchEmployees,
+    refetch: refetchAdmins,
   };
 };
 
@@ -148,32 +136,19 @@ export const useAdmins = (params: AdminsParams) => {
 // ======================================
 
 export const useMoneyTypes = () => {
-  const [moneyTypes, setMoneyTypes] = useState<MoneyTypeItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: adminsKeys.moneyTypes(),
+    queryFn: getMoneyTypes,
+    staleTime: ADMINS_CACHE_STALE_TIME,
+    gcTime: ADMINS_CACHE_GC_TIME,
+  });
 
-  useEffect(() => {
-    const fetchMoneyTypes = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getMoneyTypes();
-        setMoneyTypes(res.data || []);
-      } catch (err: any) {
-        console.error('Money Types API Error:', err);
-        const errorMessage =
-          err?.response?.data?.message ||
-          err.message ||
-          'Пул бирликлари юклашда хатолик';
-        setError(errorMessage);
-        setMoneyTypes([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchMoneyTypes();
-  }, []);
-
-  return { moneyTypes, loading, error };
+  return {
+    moneyTypes: (query.data?.data as MoneyTypeItem[] | undefined) ?? [],
+    loading: query.isLoading,
+    error:
+      (query.error as any)?.response?.data?.message ||
+      (query.error as Error | null)?.message ||
+      null,
+  };
 };

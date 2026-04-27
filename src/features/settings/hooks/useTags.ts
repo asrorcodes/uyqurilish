@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getTags,
   createTag,
@@ -9,50 +10,42 @@ import {
   type TagCreateRequest,
   type TagUpdateRequest,
 } from "../api/tagsApi";
+import {
+  settingsTagsKeys,
+  SETTINGS_CACHE_GC_TIME,
+  SETTINGS_CACHE_STALE_TIME,
+} from "./constants";
 
 export const useTags = (params: TagsParams = {}) => {
-  const [tags, setTags] = useState<TagItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => settingsTagsKeys.list(params), [params]);
+
+  const query = useQuery({
+    queryKey,
+    queryFn: () => getTags(params),
+    staleTime: SETTINGS_CACHE_STALE_TIME,
+    gcTime: SETTINGS_CACHE_GC_TIME,
   });
 
-  const fetchTags = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getTags(params);
-      setTags(res.data || []);
-      setMetadata({
-        page: res.metadata?.page ?? 0,
-        size: res.metadata?.size ?? 10,
-        total: res.metadata?.total ?? 0,
-      });
-    } catch (err: any) {
-      console.error("API Error:", err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Маълумот юклашда хатолик юз берди";
-      setError(errorMessage);
-      setTags([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const createMutation = useMutation({
+    mutationFn: (data: TagCreateRequest) => createTag(data),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: TagUpdateRequest }) =>
+      updateTag(id, data),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteTag(id),
+  });
 
-  useEffect(() => {
-    fetchTags();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.page, params.size]);
+  const refetchTags = async () => {
+    await queryClient.invalidateQueries({ queryKey: settingsTagsKeys.all });
+  };
 
   const createTagItem = async (data: TagCreateRequest) => {
     try {
-      const createdTag = await createTag(data);
-      await fetchTags();
+      const createdTag = await createMutation.mutateAsync(data);
+      await refetchTags();
       return { success: true, data: createdTag };
     } catch (err: any) {
       console.error("Create Error:", err);
@@ -66,8 +59,8 @@ export const useTags = (params: TagsParams = {}) => {
 
   const updateTagItem = async (id: number, data: TagUpdateRequest) => {
     try {
-      const updatedTag = await updateTag(id, data);
-      await fetchTags();
+      const updatedTag = await updateMutation.mutateAsync({ id, data });
+      await refetchTags();
       return { success: true, data: updatedTag };
     } catch (err: any) {
       console.error("Update Error:", err);
@@ -81,8 +74,8 @@ export const useTags = (params: TagsParams = {}) => {
 
   const deleteTagItem = async (id: number) => {
     try {
-      await deleteTag(id);
-      await fetchTags();
+      await deleteMutation.mutateAsync(id);
+      await refetchTags();
       return { success: true };
     } catch (err: any) {
       console.error("Delete Error:", err);
@@ -95,14 +88,21 @@ export const useTags = (params: TagsParams = {}) => {
   };
 
   return {
-    tags,
-    loading,
-    error,
-    metadata,
+    tags: (query.data?.data as TagItem[] | undefined) ?? [],
+    loading: query.isLoading,
+    error:
+      (query.error as any)?.response?.data?.message ||
+      (query.error as Error | null)?.message ||
+      null,
+    metadata: {
+      page: query.data?.metadata?.page ?? 0,
+      size: query.data?.metadata?.size ?? 10,
+      total: query.data?.metadata?.total ?? 0,
+    },
     createTag: createTagItem,
     updateTag: updateTagItem,
     deleteTag: deleteTagItem,
-    refetch: fetchTags,
+    refetch: refetchTags,
   };
 };
 

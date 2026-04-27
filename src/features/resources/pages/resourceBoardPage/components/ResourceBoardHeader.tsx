@@ -4,12 +4,7 @@ import { Input } from "@/components/ui/input";
 
 interface ResourceBoardHeaderProps {
   search: string;
-  page: number;
-  pageSize: number;
-  totalCount: number;
   onSearchChange: (value: string) => void;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (size: number) => void;
   showArchived?: boolean;
   onShowArchivedChange?: (show: boolean) => void;
 }

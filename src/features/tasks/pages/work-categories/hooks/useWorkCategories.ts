@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getWorkCategories,
   createWorkCategory as createWorkCategoryApi,
@@ -12,58 +13,48 @@ import type {
   WorkCategoryUpdateRequest,
 } from "@/types/categories";
 
+const WORK_CATEGORIES_KEY = "work-categories";
+const CACHE_STALE_TIME = 5 * 60 * 1000;
+const CACHE_GC_TIME = 10 * 60 * 1000;
+
 // ======================================
 // WORK CATEGORIES HOOK
 // ======================================
 
 export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
-  const [workCategories, setWorkCategories] = useState<WorkCategoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 20,
-    total: 0,
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(
+    () => [
+      WORK_CATEGORIES_KEY,
+      params.page,
+      params.size,
+      params.search,
+      params.sorts,
+    ],
+    [params.page, params.size, params.search, params.sorts],
+  );
+
+  const query = useQuery({
+    queryKey,
+    queryFn: () => getWorkCategories(params),
+    staleTime: CACHE_STALE_TIME,
+    gcTime: CACHE_GC_TIME,
   });
 
-  const fetchWorkCategories = async () => {
-    const isLoadMore = params.page !== undefined && params.page > 0;
-    if (isLoadMore) {
-      setLoadingMore(true);
-    } else {
-      setLoading(true);
-    }
-    setError(null);
-    try {
-      const res = await getWorkCategories(params);
-      if (isLoadMore) {
-        setWorkCategories((prev) => {
-          const newItems = res.data || [];
-          // Deduplicate if necessary based on id
-          const existingIds = new Set(prev.map((p) => p.id));
-          return [...prev, ...newItems.filter((n) => !existingIds.has(n.id))];
-        });
-      } else {
-        setWorkCategories(res.data || []);
-      }
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error("API Error:", err);
-      setError(err.message || "Маълумот юклашда хатолик юз берди");
-      if (!isLoadMore) {
-        setWorkCategories([]);
-      }
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  };
+  const createMutation = useMutation({
+    mutationFn: (data: WorkCategoryCreateRequest) => createWorkCategoryApi(data),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: WorkCategoryUpdateRequest }) =>
+      updateWorkCategoryApi(id, data),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteWorkCategoryApi(id),
+  });
 
-  useEffect(() => {
-    fetchWorkCategories();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.page, params.size, params.search, params.sorts]);
+  const refetchWorkCategories = async () => {
+    await queryClient.invalidateQueries({ queryKey: [WORK_CATEGORIES_KEY] });
+  };
 
   // ======================================
   // CRUD OPERATIONS
@@ -71,8 +62,8 @@ export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
 
   const createWorkCategory = async (data: WorkCategoryCreateRequest) => {
     try {
-      await createWorkCategoryApi(data);
-      await fetchWorkCategories();
+      await createMutation.mutateAsync(data);
+      await refetchWorkCategories();
       return { success: true };
     } catch (err: any) {
       console.error("Create Error:", err);
@@ -85,8 +76,8 @@ export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
     data: WorkCategoryUpdateRequest,
   ) => {
     try {
-      await updateWorkCategoryApi(id, data);
-      await fetchWorkCategories();
+      await updateMutation.mutateAsync({ id, data });
+      await refetchWorkCategories();
       return { success: true };
     } catch (err: any) {
       console.error("Update Error:", err);
@@ -96,8 +87,8 @@ export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
 
   const deleteWorkCategory = async (id: number) => {
     try {
-      await deleteWorkCategoryApi(id);
-      await fetchWorkCategories();
+      await deleteMutation.mutateAsync(id);
+      await refetchWorkCategories();
       return { success: true };
     } catch (err: any) {
       console.error("Delete Error:", err);
@@ -105,16 +96,26 @@ export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
     }
   };
 
+  const workCategories =
+    (query.data?.data as WorkCategoryItem[] | undefined) ?? [];
+
   return {
     workCategories,
-    loading,
-    loadingMore,
-    error,
-    metadata,
+    loading: query.isLoading,
+    loadingMore: query.isFetching && !query.isLoading,
+    error:
+      (query.error as any)?.response?.data?.message ||
+      (query.error as Error | null)?.message ||
+      null,
+    metadata: query.data?.metadata ?? {
+      page: 0,
+      size: 20,
+      total: 0,
+    },
     // CRUD
     createWorkCategory,
     updateWorkCategory,
     deleteWorkCategory,
-    refetch: fetchWorkCategories,
+    refetch: refetchWorkCategories,
   };
 };

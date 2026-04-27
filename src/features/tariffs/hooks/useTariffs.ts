@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getTariffs,
   tariffCreate,
@@ -10,25 +10,40 @@ import type {
   TariffItem,
   UpdateTariffRequest,
 } from '../types';
+import {
+  TARIFFS_CACHE_GC_TIME,
+  TARIFFS_CACHE_STALE_TIME,
+  tariffsKeys,
+} from './constants';
 
 export const useTariffs = () => {
-  const [tariffs, setTariffs] = useState<TariffItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const tariffsQuery = useQuery({
+    queryKey: tariffsKeys.list(),
+    queryFn: getTariffs,
+    staleTime: TARIFFS_CACHE_STALE_TIME,
+    gcTime: TARIFFS_CACHE_GC_TIME,
   });
 
-  useEffect(() => {
-    fetchTarrifs();
-  }, []);
+  const createMutation = useMutation({
+    mutationFn: (data: CreateTariffRequest) => tariffCreate(data),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateTariffRequest }) =>
+      tariffUpdate(id, data),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => tariffDelete(id),
+  });
+
+  const refetchTariffs = async () => {
+    await queryClient.invalidateQueries({ queryKey: tariffsKeys.all });
+  };
 
   const createTariff = async (data: CreateTariffRequest) => {
     try {
-      await tariffCreate(data);
-      await fetchTarrifs();
+      await createMutation.mutateAsync(data);
+      await refetchTariffs();
       return { success: true };
     } catch (error: any) {
       return { success: false, message: error.message };
@@ -37,8 +52,8 @@ export const useTariffs = () => {
 
   const updateTariff = async (id: number, data: UpdateTariffRequest) => {
     try {
-      await tariffUpdate(id, data);
-      await fetchTarrifs();
+      await updateMutation.mutateAsync({ id, data });
+      await refetchTariffs();
       return { success: true };
     } catch (error: any) {
       return { success: false, message: error.message };
@@ -47,40 +62,29 @@ export const useTariffs = () => {
 
   const deleteTariff = async (id: number) => {
     try {
-      await tariffDelete(id);
-      await fetchTarrifs();
+      await deleteMutation.mutateAsync(id);
+      await refetchTariffs();
       return { success: true };
     } catch (error: any) {
       return { success: false, message: error.message };
     }
   };
 
-  const fetchTarrifs = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getTariffs();
-      setTariffs(Array.isArray(res.data) ? res.data : []);
-      setMetadata(res.metadata);
-      return { success: true, data: res };
-    } catch (error: any) {
-      console.error('API Error:', error);
-      setError(error.message || "Маълумот юклашда хатолик юз берди");
-      setTariffs([]);
-      return { success: false, message: error.message };
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return {
-    loading,
-    error,
-    metadata,
+    loading: tariffsQuery.isLoading,
+    error:
+      (tariffsQuery.error as any)?.response?.data?.message ||
+      (tariffsQuery.error as Error | null)?.message ||
+      null,
+    metadata: tariffsQuery.data?.metadata ?? {
+      page: 0,
+      size: 10,
+      total: 0,
+    },
     createTariff,
     updateTariff,
     deleteTariff,
-    tariffs,
-    refetch: fetchTarrifs,
+    tariffs: (tariffsQuery.data?.data as TariffItem[] | undefined) ?? [],
+    refetch: refetchTariffs,
   };
 };

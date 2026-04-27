@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createMoneyType,
   deleteMoneyType,
@@ -9,48 +10,42 @@ import {
   type MoneyTypesParams,
   type MoneyTypeUpdateRequest,
 } from '../api/moneyTypesApi';
+import {
+  settingsCurrencyKeys,
+  SETTINGS_CACHE_GC_TIME,
+  SETTINGS_CACHE_STALE_TIME,
+} from './constants';
 
 export const useCurrency = (params: MoneyTypesParams) => {
-  const [currency, setCurrency] = useState<MoneyTypeItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => settingsCurrencyKeys.list(params), [params]);
+
+  const query = useQuery({
+    queryKey,
+    queryFn: () => getMoneyTypes(params),
+    staleTime: SETTINGS_CACHE_STALE_TIME,
+    gcTime: SETTINGS_CACHE_GC_TIME,
   });
 
-  const fetchMoneyTypes = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getMoneyTypes(params);
-      setCurrency(res.data || []);
-      setMetadata({
-        page: res.metadata?.page ?? 0,
-        size: res.metadata?.size ?? 10,
-        total: res.metadata?.total ?? 0,
-      });
-    } catch (err: any) {
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Маълумот юклашда хатолик юз берди";
-      setError(errorMessage);
-      setCurrency([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const createMutation = useMutation({
+    mutationFn: (data: MoneyTypeCreateRequest) => createMoneyType(data),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: MoneyTypeUpdateRequest }) =>
+      updateMoneyType(id, data),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteMoneyType(id),
+  });
 
-  useEffect(() => {
-    fetchMoneyTypes();
-  }, [params.page, params.size]);
+  const refetchMoneyTypes = async () => {
+    await queryClient.invalidateQueries({ queryKey: settingsCurrencyKeys.all });
+  };
 
   const createType = async (data: MoneyTypeCreateRequest) => {
     try {
-      const createdTag = await createMoneyType(data);
-      await fetchMoneyTypes();
+      const createdTag = await createMutation.mutateAsync(data);
+      await refetchMoneyTypes();
       return { success: true, data: createdTag };
     } catch (err: any) {
       const errorMessage =
@@ -63,8 +58,8 @@ export const useCurrency = (params: MoneyTypesParams) => {
 
   const updateType = async (id: number, data: MoneyTypeUpdateRequest) => {
     try {
-      const updatedTag = await updateMoneyType(id, data);
-      await fetchMoneyTypes();
+      const updatedTag = await updateMutation.mutateAsync({ id, data });
+      await refetchMoneyTypes();
       return { success: true, data: updatedTag };
     } catch (err: any) {
       const errorMessage =
@@ -77,8 +72,8 @@ export const useCurrency = (params: MoneyTypesParams) => {
 
   const deleteType = async (id: number) => {
     try {
-      await deleteMoneyType(id);
-      await fetchMoneyTypes();
+      await deleteMutation.mutateAsync(id);
+      await refetchMoneyTypes();
       return { success: true };
     } catch (err: any) {
       const errorMessage =
@@ -90,13 +85,20 @@ export const useCurrency = (params: MoneyTypesParams) => {
   };
 
   return {
-    currency,
-    loading,
-    error,
-    metadata,
+    currency: (query.data?.data as MoneyTypeItem[] | undefined) ?? [],
+    loading: query.isLoading,
+    error:
+      (query.error as any)?.response?.data?.message ||
+      (query.error as Error | null)?.message ||
+      null,
+    metadata: {
+      page: query.data?.metadata?.page ?? 0,
+      size: query.data?.metadata?.size ?? 10,
+      total: query.data?.metadata?.total ?? 0,
+    },
     createType,
     updateType,
     deleteType,
-    refetch: fetchMoneyTypes,
+    refetch: refetchMoneyTypes,
   };
 };

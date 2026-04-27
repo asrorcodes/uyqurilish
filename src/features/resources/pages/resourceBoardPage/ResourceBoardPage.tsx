@@ -44,9 +44,8 @@ const ResourceBoardPage = () => {
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isAdmin = user?.roles?.includes("ADMIN") ?? false;
 
-  // ========== Pagination & Search ==========
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
+  // ========== Search ==========
+  const pageSize = 20;
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
 
@@ -94,14 +93,16 @@ const ResourceBoardPage = () => {
 
   // ========== Resource Board Data ==========
   const {
-    fetchRequisitions,
+    refreshRequisitions,
+    loadMoreRequisitions,
+    hasMoreRequisitions,
     loadItems,
     isLoadingRequisitions,
+    isLoadingMoreRequisitions,
     isLoadingItems,
     fetchArchivedRequisitions,
     isLoadingArchived,
   } = useResourceBoard(
-    page,
     pageSize,
     debouncedSearch,
     setRequisitions,
@@ -114,10 +115,10 @@ const ResourceBoardPage = () => {
   // ========== Modals (Move, Edit, View, Archive) ==========
   const modals = useResourceBoardModals(
     loadItems,
-    fetchRequisitions,
+    refreshRequisitions,
     canMoveToPending,
     useCallback(() => {
-      if (showArchived) void fetchArchivedRequisitions(true);
+      if (showArchived) void fetchArchivedRequisitions();
     }, [showArchived, fetchArchivedRequisitions]),
   );
 
@@ -134,22 +135,12 @@ const ResourceBoardPage = () => {
 
   // ========== Infinite Scroll ==========
   const infiniteScrollRef = useInfiniteScroll({
-    hasMore: requisitions.length > 0 && requisitions.length < totalCount,
-    isLoading: isLoadingRequisitions,
-    onLoadMore: useCallback(() => setPage((p) => p + 1), []),
+    hasMore: hasMoreRequisitions,
+    isLoading: isLoadingRequisitions || isLoadingMoreRequisitions,
+    onLoadMore: loadMoreRequisitions,
   });
 
   // ========== Effects ==========
-
-  /** Birinchi yuklanish va page/search o'zgarganda so'rovlarni yuklash (dublikat so'rovlarning oldini olish) */
-  const fetchInProgressRef = useRef(false);
-  useEffect(() => {
-    if (fetchInProgressRef.current) return;
-    fetchInProgressRef.current = true;
-    fetchRequisitions().finally(() => {
-      fetchInProgressRef.current = false;
-    });
-  }, [fetchRequisitions]);
 
   /** Qidiruv o'zgarganda ochiq accordionlarning itemslarini qayta yuklash */
   useEffect(() => {
@@ -254,14 +245,14 @@ const ResourceBoardPage = () => {
         } else return;
 
         await loadItems(requisitionId, true);
-        await fetchRequisitions(true);
+        await refreshRequisitions();
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         const msg = err?.response?.data?.message || "Ресурс кўчиришда хатолик";
         toast.error("Хатолик", msg);
       }
     },
-    [loadItems, fetchRequisitions, toast],
+    [loadItems, refreshRequisitions, toast],
   );
 
   /** Jarayonda elementni tasdiqlash */
@@ -271,7 +262,7 @@ const ResourceBoardPage = () => {
         await acceptPendingItem(item.id);
         toast.success("Муваффақиятли", "Ресурс тасдиқланди");
         await loadItems(requisitionId, true);
-        await fetchRequisitions(true);
+        await refreshRequisitions();
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         const msg =
@@ -279,7 +270,7 @@ const ResourceBoardPage = () => {
         toast.error("Хатолик", msg);
       }
     },
-    [loadItems, fetchRequisitions, toast],
+    [loadItems, refreshRequisitions, toast],
   );
 
   /** Jarayonda elementni rad etish */
@@ -289,14 +280,14 @@ const ResourceBoardPage = () => {
         await rejectPendingItem(item.id);
         toast.success("Муваффақиятли", "Ресурс рад этилди");
         await loadItems(requisitionId, true);
-        await fetchRequisitions(true);
+        await refreshRequisitions();
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         const msg = err?.response?.data?.message || "Ресурс рад этишда хатолик";
         toast.error("Хатолик", msg);
       }
     },
-    [loadItems, fetchRequisitions, toast],
+    [loadItems, refreshRequisitions, toast],
   );
 
   /** Arxivga o'tkazish – modals hook dan */
@@ -326,7 +317,7 @@ const ResourceBoardPage = () => {
       toast.success("Муваффақиятли", "Сўров ўчирилди");
       setDeleteDialogOpen(false);
       setDeleteTargetId(null);
-      await fetchRequisitions(true);
+      await refreshRequisitions();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       const msg = err?.response?.data?.message || "Сўровни ўчиришда хатолик";
@@ -334,7 +325,7 @@ const ResourceBoardPage = () => {
     } finally {
       setDeleting(false);
     }
-  }, [deleteTargetId, fetchRequisitions, toast]);
+  }, [deleteTargetId, refreshRequisitions, toast]);
 
   // ========== Render ==========
 
@@ -342,12 +333,7 @@ const ResourceBoardPage = () => {
     <div className="absolute inset-0 flex flex-col bg-gradient-to-br from-slate-50 to-slate-100 overflow-hidden">
       <ResourceBoardHeader
         search={search}
-        page={page}
-        pageSize={pageSize}
-        totalCount={totalCount}
         onSearchChange={setSearch}
-        onPageChange={setPage}
-        onPageSizeChange={setPageSize}
         showArchived={showArchived}
         onShowArchivedChange={setShowArchived}
       />

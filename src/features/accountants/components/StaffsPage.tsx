@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { History, Loader2, AlertCircle, Settings2 } from "lucide-react";
 import { DataTable } from "@/components/common/data-table";
@@ -68,10 +68,6 @@ export const StaffsPage = () => {
     buildingId: buildingIds.length > 0 ? buildingIds.join(",") : undefined,
     year,
   });
-
-  useEffect(() => {
-    refetch();
-  }, [search, buildingIds, year, refetch]);
 
   const config = useMemo<DataTableConfig<StaffItem>>(
     () => ({

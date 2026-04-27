@@ -2,6 +2,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { getAccountantStaffs } from "../api/accountantsApi";
 import type { StaffsResponse } from "../types";
 import { useMemo, useEffect, useRef } from "react";
+import {
+  ACCOUNTANTS_CACHE_GC_TIME,
+  ACCOUNTANTS_CACHE_STALE_TIME,
+  accountantStaffsKeys,
+} from "./constants";
 
 interface UseStaffsParams {
   size: number;
@@ -19,7 +24,7 @@ export const useStaffs = ({
   const observerRef = useRef<HTMLDivElement | null>(null);
 
   const queryKey = useMemo(
-    () => ["accountant-staffs", { size, search, buildingId, year }],
+    () => accountantStaffsKeys.list({ size, search, buildingId, year }),
     [size, search, buildingId, year],
   );
 
@@ -42,6 +47,8 @@ export const useStaffs = ({
         year,
       }),
     initialPageParam: 0,
+    staleTime: ACCOUNTANTS_CACHE_STALE_TIME,
+    gcTime: ACCOUNTANTS_CACHE_GC_TIME,
     getNextPageParam: (lastPage, allPages) => {
       const { total = 0 } = lastPage.metadata || {};
       const loadedCount = allPages.reduce(
