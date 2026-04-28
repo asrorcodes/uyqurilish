@@ -164,6 +164,9 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     showCreateBrigadir,
     setShowCreateBrigadir,
     creatingBrigadir,
+    hasMore,
+    loadingMore,
+    loadMore,
     newBrigadirData,
     setNewBrigadirData,
     handleCreateBrigadir,
@@ -329,6 +332,9 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                             search={brigadirSearch}
                             onSearchChange={setBrigadirSearch}
                             filteredBrigadirs={filteredBrigadirs}
+                            hasMore={hasMore}
+                            loadingMore={loadingMore}
+                            onLoadMore={loadMore}
                             bossId={bossId}
                             onBossIdChange={setBossId}
                             selectedBrigadir={selectedBrigadir}

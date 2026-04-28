@@ -336,7 +336,7 @@ export const KanbanColumn = memo(
               {total != null ? `${title} (${total})` : title}
             </h2>
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
-              {total != null ? `${works.length} / ${total}` : works.length}
+              {total != null ? `(${works.length} / ${total})` : works.length}
             </span>
 
             {status === "CREATED" && onAddNew && !isWarehouseman && (

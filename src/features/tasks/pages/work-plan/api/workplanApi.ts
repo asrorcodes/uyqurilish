@@ -367,6 +367,51 @@ export const getBrigadirs = async (requiredWorkId?: number) => {
   return out;
 };
 
+export interface BrigadirsPageParams {
+  page?: number;
+  size?: number;
+  search?: string;
+  requiredWorkId?: number;
+}
+
+export interface BrigadirsPageResponse<T = any> {
+  data: T[];
+  metadata?: {
+    page?: number;
+    size?: number;
+    total?: number;
+  };
+}
+
+/** Bir sahifalik brigadirlar ro'yxati (lazy loading + search uchun). */
+export const getBrigadirsPage = async ({
+  page = 0,
+  size = 30,
+  search,
+  requiredWorkId,
+}: BrigadirsPageParams): Promise<BrigadirsPageResponse> => {
+  const query = new URLSearchParams();
+  query.set("role", "CHIEF");
+  query.set("page", String(page));
+  query.set("size", String(size));
+  if (search?.trim()) query.set("search", search.trim());
+  if (requiredWorkId) query.set("requiredWorkId", String(requiredWorkId));
+
+  const res = await api.get(`/me/staffs?${query.toString()}`);
+  const body = res.data;
+  const rows = extractBrigadirRows(body);
+  const total = extractBrigadirTotal(body) ?? rows.length;
+
+  return {
+    data: rows as any[],
+    metadata: {
+      page,
+      size,
+      total,
+    },
+  };
+};
+
 export interface ResourceType {
   id: number;
   name: string;

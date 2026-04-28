@@ -207,27 +207,18 @@ export function useEditWorkOrderModal({
 
   const [isDetailsDirty, setIsDetailsDirty] = useState(false);
 
-  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(
-    requiredWorkId || undefined,
-  );
+  const {
+    brigadirs,
+    refetch: refetchBrigadirs,
+    hasMore: brigadirsHasMore,
+    loadingMore: brigadirsLoadingMore,
+    loadMore: loadMoreBrigadirs,
+  } = useBrigadirs(requiredWorkId || undefined, brigadirSearch);
   const { chiefRole } = useRoles();
 
   const selectedBrigadir = brigadirs.find((chief: any) => chief.id === bossId);
 
-  const filteredBrigadirs = useMemo(() => {
-    if (!brigadirSearch.trim()) return brigadirs;
-    const searchLower = brigadirSearch.toLowerCase();
-    return brigadirs.filter((chief: any) => {
-      const name = (chief.fullName || chief.name || "").toLowerCase();
-      const jobTitle = (chief.jobTitle || "").toLowerCase();
-      const phone = (chief.phoneNumber || "").toLowerCase();
-      return (
-        name.includes(searchLower) ||
-        jobTitle.includes(searchLower) ||
-        phone.includes(searchLower)
-      );
-    });
-  }, [brigadirs, brigadirSearch]);
+  const filteredBrigadirs = useMemo(() => brigadirs, [brigadirs]);
 
   // Modal yopiq bo‘lganda teglar API chaqirilmaydi (useWorkOrderTags — useBoardDataQuery)
   const { data: tagsData } = useWorkOrderTags(tagSearch, { enabled: open });
@@ -1399,6 +1390,9 @@ export function useEditWorkOrderModal({
     setNewBrigadirData,
     creatingBrigadir,
     filteredBrigadirs,
+    brigadirsHasMore,
+    brigadirsLoadingMore,
+    loadMoreBrigadirs,
     selectedBrigadir,
     isDetailsDirty,
     setIsDetailsDirty,
