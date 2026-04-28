@@ -832,6 +832,7 @@ const Instruments = ({ hideBuildingFilter = false }: InstrumentsProps = {}) => {
                   ? "bg-red-50 hover:bg-red-100 text-red-900"
                   : "";
               }}
+              stickyHeader
             />
             {hasMore && !loading && allData.length > 0 && (
               <div

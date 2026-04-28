@@ -180,7 +180,7 @@ export function MultiSelectEditableCombobox({
                         className="w-full mt-2 text-blue-600"
                         onClick={handleAddCustom}
                       >
-                        + "{searchValue}" ni qo'shish
+                        + "{searchValue}" ни қўшиш
                       </Button>
                     )}
                 </div>
@@ -223,8 +223,8 @@ export function MultiSelectEditableCombobox({
                           className="w-full text-blue-600 justify-start"
                           onClick={handleAddCustom}
                         >
-                          <span className="mr-2">+</span>"{searchValue}" ni
-                          qo'shish
+                          <span className="mr-2">+</span>"{searchValue}" ни
+                          қўшиш
                         </Button>
                       </div>
                     )}

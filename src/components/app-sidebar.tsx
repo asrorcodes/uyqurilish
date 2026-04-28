@@ -722,7 +722,7 @@ export const AppSidebar = memo(function AppSidebar({
                   <button
                     onClick={() => setShowPasswordDialog(true)}
                     className="flex aspect-square size-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold flex-shrink-0 hover:bg-blue-700 transition-colors cursor-pointer"
-                    title="Parolni o'zgartirish"
+                    title="Паролни ўзгартириш"
                   >
                     {user.roles && user.roles.length > 0
                       ? user.roles[0].charAt(0).toUpperCase()
