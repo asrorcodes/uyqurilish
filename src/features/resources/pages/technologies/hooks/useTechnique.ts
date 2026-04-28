@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   techniquesGet,
   techniqueCreate,
@@ -12,49 +13,60 @@ import type {
   TechniqueUpdateRequest,
 } from "../types/techniqueTypes";
 
+const TECHNIQUES_KEY = "techniques";
+const CACHE_STALE_TIME = 5 * 60 * 1000;
+const CACHE_GC_TIME = 10 * 60 * 1000;
+
 export const useTechniques = (params: TechniquesParams) => {
-  const [techniques, setTechniques] = useState<TechniqueItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({ page: 0, size: 10, total: 0 });
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(
+    () => [
+      TECHNIQUES_KEY,
+      params.page,
+      params.size,
+      params.search,
+      params.workCategoryId,
+      params.buildingId,
+      params.unitId,
+      params.sorts,
+    ],
+    [
+      params.page,
+      params.size,
+      params.search,
+      params.workCategoryId,
+      params.buildingId,
+      params.unitId,
+      params.sorts,
+    ],
+  );
 
-  const fetchTechniques = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await techniquesGet(params);
-      const dataWithId = (res.data || []).map((item) => ({
-        ...item,
-        id: item.resourceTypeId,
-      }));
-      setTechniques(dataWithId);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error("API Error:", err);
-      setError(err.message || "Ма'lumot юклашда хатолик юз берди");
-      setTechniques([]);
-    } finally {
-      setLoading(false);
-    }
+  const query = useQuery({
+    queryKey,
+    queryFn: () => techniquesGet(params),
+    staleTime: CACHE_STALE_TIME,
+    gcTime: CACHE_GC_TIME,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: TechniqueCreateRequest) => techniqueCreate(data),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: TechniqueUpdateRequest }) =>
+      techniqueUpdate(id, data),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => techniqueDelete(id),
+  });
+
+  const refetchTechniques = async () => {
+    await queryClient.invalidateQueries({ queryKey: [TECHNIQUES_KEY] });
   };
-
-  useEffect(() => {
-    fetchTechniques();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    params.page,
-    params.size,
-    params.search,
-    params.workCategoryId,
-    params.buildingId,
-    params.unitId,
-    params.sorts,
-  ]);
 
   const createTechnique = async (data: TechniqueCreateRequest) => {
     try {
-      await techniqueCreate(data);
-      await fetchTechniques();
+      await createMutation.mutateAsync(data);
+      await refetchTechniques();
       return { success: true };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -63,8 +75,8 @@ export const useTechniques = (params: TechniquesParams) => {
 
   const updateTechnique = async (id: number, data: TechniqueUpdateRequest) => {
     try {
-      await techniqueUpdate(id, data);
-      await fetchTechniques();
+      await updateMutation.mutateAsync({ id, data });
+      await refetchTechniques();
       return { success: true };
     } catch (err: any) {
       return { success: false, error: err.message };
@@ -73,22 +85,32 @@ export const useTechniques = (params: TechniquesParams) => {
 
   const deleteTechnique = async (id: number) => {
     try {
-      await techniqueDelete(id);
-      await fetchTechniques();
+      await deleteMutation.mutateAsync(id);
+      await refetchTechniques();
       return { success: true };
     } catch (err: any) {
       return { success: false, error: err.message };
     }
   };
 
+  const techniques = ((query.data?.data as TechniqueItem[] | undefined) ?? []).map(
+    (item) => ({
+      ...item,
+      id: item.resourceTypeId,
+    }),
+  );
+
   return {
     techniques,
-    loading,
-    error,
-    metadata,
+    loading: query.isLoading,
+    error:
+      (query.error as any)?.response?.data?.message ||
+      (query.error as Error | null)?.message ||
+      null,
+    metadata: query.data?.metadata ?? { page: 0, size: 10, total: 0 },
     createTechnique,
     updateTechnique,
     deleteTechnique,
-    refetch: fetchTechniques,
+    refetch: refetchTechniques,
   };
 };

@@ -3,7 +3,6 @@ import { lazy, Suspense, type ReactNode } from "react";
 /** Sahifa chunk yuklanguncha — asosiy layout allaqachon ko‘rinadi */
 const PageLoader = () => (
   <div className="flex min-h-[50vh] w-full items-center justify-center text-sm text-muted-foreground">
-    Юкланмоқда...
   </div>
 );
 

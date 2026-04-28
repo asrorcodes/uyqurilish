@@ -17,20 +17,15 @@ import type {
 } from "../types/index";
 import { useRolesQuery } from "@/hooks/common/useRoles";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
+import {
+  CHIEFS_CACHE_GC_TIME,
+  CHIEFS_CACHE_STALE_TIME,
+  chiefsKeys,
+} from "./constants";
 
 // Stabil query key
 const chiefsQueryKey = (params: ChiefsParams) =>
-  [
-    "chiefs",
-    params.page ?? 0,
-    params.size ?? 100,
-    params.search ?? "",
-    JSON.stringify(params.buildingId ?? []),
-    JSON.stringify(params.job ?? []),
-    JSON.stringify(params.sorts ?? []),
-    params.start ?? "",
-    params.end ?? "",
-  ] as const;
+  chiefsKeys.list(params);
 
 const DEFAULT_HEADER: ChiefsHeader = {
   total: 0,
@@ -55,7 +50,8 @@ export const useChiefs = (params: ChiefsParams) => {
   } = useQuery({
     queryKey,
     queryFn: () => chiefsGet(params),
-    staleTime: 60 * 1000,
+    staleTime: CHIEFS_CACHE_STALE_TIME,
+    gcTime: CHIEFS_CACHE_GC_TIME,
   });
 
   const chiefs: ChiefDisplayItem[] = data?.data?.items ?? [];
@@ -65,7 +61,7 @@ export const useChiefs = (params: ChiefsParams) => {
     : null;
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["chiefs"] });
+    queryClient.invalidateQueries({ queryKey: chiefsKeys.all });
   }, [queryClient]);
 
   const createChief = useCallback(
@@ -185,9 +181,10 @@ export const useRoles = () => {
 
 export const useChiefJobs = () => {
   const { data: jobs = [], isLoading } = useQuery<string[]>({
-    queryKey: ["chiefs", "jobs"],
+    queryKey: chiefsKeys.jobs(),
     queryFn: getChiefJobs,
-    staleTime: 5 * 60 * 1000, // 5 daqiqa
+    staleTime: CHIEFS_CACHE_STALE_TIME,
+    gcTime: CHIEFS_CACHE_GC_TIME,
   });
   return { jobs, isLoading };
 };

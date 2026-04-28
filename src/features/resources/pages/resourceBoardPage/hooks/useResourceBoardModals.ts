@@ -38,7 +38,7 @@ const initialModalState: ModalState = {
 
 export const useResourceBoardModals = (
   loadItems: (requisitionId: number, silent?: boolean) => Promise<void>,
-  fetchRequisitions: (silent?: boolean) => Promise<void>,
+  refreshRequisitions: () => Promise<void>,
   canMoveToPending: boolean,
   onAfterArchive?: () => void | Promise<void>,
 ) => {
@@ -151,7 +151,7 @@ export const useResourceBoardModals = (
         });
         toast.success("Муваффақиятли", "Ресурс «Жараёнда» устунига кўчирилди");
         await loadItems(selectedItem.requisitionId, true);
-        await fetchRequisitions(true);
+        await refreshRequisitions();
         closeMoveModal();
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
@@ -161,7 +161,7 @@ export const useResourceBoardModals = (
         setMoveState((s) => ({ ...s, loading: false }));
       }
     },
-    [moveState, loadItems, fetchRequisitions, closeMoveModal, toast],
+    [moveState, loadItems, refreshRequisitions, closeMoveModal, toast],
   );
 
   // --- Edit in Progress ---
@@ -219,7 +219,7 @@ export const useResourceBoardModals = (
       });
       toast.success("Муваффақиятли", "Ресурс маълумотлари янгиланди");
       await loadItems(selectedItem.requisitionId, true);
-      await fetchRequisitions(true);
+      await refreshRequisitions();
       closeEditModal();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
@@ -228,7 +228,7 @@ export const useResourceBoardModals = (
     } finally {
       setEditState((s) => ({ ...s, loading: false }));
     }
-  }, [editState, loadItems, fetchRequisitions, closeEditModal, toast]);
+  }, [editState, loadItems, refreshRequisitions, closeEditModal, toast]);
 
   // --- View ---
   const openViewModal = useCallback(
@@ -293,7 +293,7 @@ export const useResourceBoardModals = (
       await archiveRequisitionItem(itemToArchive.requisitionId);
       toast.success("Муваффақиятли", "Ресурс архивга ўтказилди");
       await loadItems(itemToArchive.requisitionId, true);
-      await fetchRequisitions(true);
+      await refreshRequisitions();
       await onAfterArchive?.();
       closeArchiveDialog();
     } catch (error: unknown) {
@@ -307,7 +307,7 @@ export const useResourceBoardModals = (
   }, [
     itemToArchive,
     loadItems,
-    fetchRequisitions,
+    refreshRequisitions,
     closeArchiveDialog,
     toast,
     onAfterArchive,

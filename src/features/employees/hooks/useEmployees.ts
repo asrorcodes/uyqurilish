@@ -18,18 +18,16 @@ import type {
   EmployeeCreateRequest,
   EmployeeUpdateRequest,
 } from "../types/index";
+import {
+  employeeMoneyTypesKeys,
+  EMPLOYEES_CACHE_GC_TIME,
+  EMPLOYEES_CACHE_STALE_TIME,
+  employeesKeys,
+} from "./constants";
 
 // Query key – filters only (page excluded since infinite query handles pages internally)
 const employeesQueryKey = (params: Omit<EmployeesParams, "page">) =>
-  [
-    "employees-infinite",
-    params.size ?? 10,
-    params.search ?? "",
-    params.status ?? "",
-    params.buildingId ?? "",
-    params.role ?? "",
-    JSON.stringify(params.sorts ?? []),
-  ] as const;
+  employeesKeys.list(params);
 
 // ======================================
 // EMPLOYEES HOOK (Infinite scroll – useInfiniteQuery)
@@ -60,7 +58,8 @@ export const useEmployees = (params: EmployeesParams) => {
       );
       return loadedCount < total ? allPages.length : undefined;
     },
-    staleTime: 60 * 1000,
+    staleTime: EMPLOYEES_CACHE_STALE_TIME,
+    gcTime: EMPLOYEES_CACHE_GC_TIME,
   });
 
   const employees = useMemo(
@@ -75,7 +74,7 @@ export const useEmployees = (params: EmployeesParams) => {
     : null;
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["employees-infinite"] });
+    queryClient.invalidateQueries({ queryKey: employeesKeys.all });
   }, [queryClient]);
 
   const createEmployee = useCallback(
@@ -163,12 +162,13 @@ export const useEmployees = (params: EmployeesParams) => {
 /** React Query – bitta so'rov, barcha consumer'lar cache'dan foydalanadi (/moneys/types) */
 export const useMoneyTypesQuery = () => {
   return useQuery<MoneyTypeItem[]>({
-    queryKey: ["moneyTypes"],
+    queryKey: employeeMoneyTypesKeys.all,
     queryFn: async () => {
       const res = await getMoneyTypes();
       return res.data ?? [];
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: EMPLOYEES_CACHE_STALE_TIME,
+    gcTime: EMPLOYEES_CACHE_GC_TIME,
   });
 };
 

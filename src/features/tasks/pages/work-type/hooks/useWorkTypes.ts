@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState, useEffect } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   workTypesGet,
   workTypeCreate,
@@ -16,17 +16,14 @@ import type {
   CategoryItem,
 } from "../types/workType";
 import { getAllWorkCategories } from "@/components/common/work-categories";
+import {
+  WORK_TYPES_CACHE_GC_TIME,
+  WORK_TYPES_CACHE_STALE_TIME,
+  workTypesKeys,
+} from "./constants";
 
 const workTypesQueryKey = (params: Omit<WorkTypesParams, "page">) =>
-  [
-    "workTypes-infinite",
-    params.size ?? 10,
-    params.type ?? "WORK",
-    params.categoryId ?? "",
-    JSON.stringify(params.unitIds ?? []),
-    params.search ?? "",
-    JSON.stringify(params.sorts ?? []),
-  ] as const;
+  workTypesKeys.list(params);
 
 // ======================================
 // WORK TYPES HOOK
@@ -57,7 +54,8 @@ export const useWorkTypes = (params: WorkTypesParams) => {
       );
       return loadedCount < total ? allPages.length : undefined;
     },
-    staleTime: 60 * 1000,
+    staleTime: WORK_TYPES_CACHE_STALE_TIME,
+    gcTime: WORK_TYPES_CACHE_GC_TIME,
   });
 
   const workTypes = useMemo(
@@ -72,7 +70,7 @@ export const useWorkTypes = (params: WorkTypesParams) => {
     : null;
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["workTypes-infinite"] });
+    queryClient.invalidateQueries({ queryKey: workTypesKeys.all });
   }, [queryClient]);
 
   // ======================================
@@ -147,30 +145,21 @@ export const useWorkTypes = (params: WorkTypesParams) => {
 // ======================================
 
 export const useUnits = (type?: string) => {
-  const [units, setUnits] = useState<UnitItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: workTypesKeys.units(type),
+    queryFn: () => getUnits(1000, type),
+    staleTime: WORK_TYPES_CACHE_STALE_TIME,
+    gcTime: WORK_TYPES_CACHE_GC_TIME,
+  });
 
-  useEffect(() => {
-    const fetchUnits = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getUnits(1000, type);
-        setUnits(res.data || []);
-      } catch (err: any) {
-        console.error("Units API Error:", err);
-        setError(err.message || "Ўлчов бирликларини юклашда хатолик");
-        setUnits([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUnits();
-  }, [type]);
-
-  return { units, loading, error };
+  return {
+    units: (query.data?.data as UnitItem[] | undefined) ?? [],
+    loading: query.isLoading,
+    error:
+      (query.error as any)?.response?.data?.message ||
+      (query.error as Error | null)?.message ||
+      null,
+  };
 };
 
 // ======================================
@@ -178,28 +167,19 @@ export const useUnits = (type?: string) => {
 // ======================================
 
 export const useCategories = () => {
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: workTypesKeys.categories(),
+    queryFn: () => getAllWorkCategories(),
+    staleTime: WORK_TYPES_CACHE_STALE_TIME,
+    gcTime: WORK_TYPES_CACHE_GC_TIME,
+  });
 
-  useEffect(() => {
-    const fetchCategories = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getAllWorkCategories();
-        setCategories(res || []);
-      } catch (err: any) {
-        console.error("Categories API Error:", err);
-        setError(err.message || "Категорияларни юклашда хатолик");
-        setCategories([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCategories();
-  }, []);
-
-  return { categories, loading, error };
+  return {
+    categories: (query.data as CategoryItem[] | undefined) ?? [],
+    loading: query.isLoading,
+    error:
+      (query.error as any)?.response?.data?.message ||
+      (query.error as Error | null)?.message ||
+      null,
+  };
 };

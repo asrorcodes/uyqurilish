@@ -299,15 +299,72 @@ export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
   return res.data;
 };
 
-// Brigadirlar API
+// Brigadirlar API — /me/staffs (sahifalangan bo'lishi mumkin; barcha sahifalarni yig'amiz)
 
-export const getBrigadirs = async (requiredWorkId?: number) => {
-  let url = "/me/staffs?role=CHIEF";
-  if (requiredWorkId) {
-    url += `&requiredWorkId=${requiredWorkId}`;
+const BRIGADIRS_PAGE_SIZE = 1000;
+const BRIGADIRS_MAX_PAGES = 50;
+
+function extractBrigadirRows(payload: unknown): unknown[] {
+  if (!payload) return [];
+  if (Array.isArray(payload)) return payload;
+  if (typeof payload !== "object") return [];
+  const o = payload as Record<string, unknown>;
+  if (Array.isArray(o.data)) return o.data;
+  if (Array.isArray(o.content)) return o.content;
+  return [];
+}
+
+function extractBrigadirTotal(payload: unknown): number | null {
+  if (!payload || typeof payload !== "object") return null;
+  const o = payload as Record<string, unknown>;
+  const meta = o.metadata;
+  if (meta && typeof meta === "object" && "total" in meta) {
+    const t = (meta as { total?: unknown }).total;
+    if (typeof t === "number" && !Number.isNaN(t)) return t;
   }
-  const res = await api.get(url);
-  return res.data;
+  if (typeof o.totalElements === "number") return o.totalElements;
+  if (typeof o.total === "number") return o.total;
+  return null;
+}
+
+/** Barcha brigadirlar: kerak bo'lsa bir necha sahifa ketma-ket so'raladi (lazy/infinite o'rniga). */
+export const getBrigadirs = async (requiredWorkId?: number) => {
+  const aggregated: unknown[] = [];
+  let page = 0;
+
+  for (; page < BRIGADIRS_MAX_PAGES; page += 1) {
+    const query = new URLSearchParams();
+    query.set("role", "CHIEF");
+    query.set("page", String(page));
+    query.set("size", String(BRIGADIRS_PAGE_SIZE));
+    if (requiredWorkId) {
+      query.set("requiredWorkId", String(requiredWorkId));
+    }
+
+    const res = await api.get(`/me/staffs?${query.toString()}`);
+    const body = res.data;
+    const rows = extractBrigadirRows(body);
+    const total = extractBrigadirTotal(body);
+
+    if (rows.length === 0) break;
+
+    aggregated.push(...rows);
+
+    if (rows.length < BRIGADIRS_PAGE_SIZE) break;
+    if (total != null && aggregated.length >= total) break;
+  }
+
+  const out: unknown[] = [];
+  const seenIds = new Set<number>();
+  for (const row of aggregated) {
+    if (row && typeof row === "object" && typeof (row as { id?: unknown }).id === "number") {
+      const id = (row as { id: number }).id;
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+    }
+    out.push(row);
+  }
+  return out;
 };
 
 export interface ResourceType {

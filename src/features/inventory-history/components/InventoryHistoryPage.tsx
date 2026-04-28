@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { useAppToast } from "@/components/common/toast";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
@@ -9,6 +9,7 @@ import type {
   DataTableConfig,
 } from "@/components/common/data-table/types";
 import { useInventoryHistoryFilters } from "../hooks/useInventoryHistoryFilters";
+import { useInventoryHistoryData } from "../hooks/useInventoryHistoryData";
 import { InventoryHistoryFilters } from "./InventoryHistoryFilters";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -16,7 +17,6 @@ import { ColumnVisibilityDialog } from "@/components/common/column-visibility-di
 import { useInventoryHistoryColumns } from "../hooks/useInventoryHistoryColumns";
 import { InventoryHistoryImportExcelDialog } from "./InventoryHistoryImportExcelDialog";
 import {
-  inventoryHistoryGet,
   inventoryHistoryExportExcel,
 } from "../api/inventoryHistoryApi";
 import type { InventoryHistoryItem } from "../types/index";
@@ -42,8 +42,6 @@ const fmtDate = (v: string | null | undefined) => {
   }
 };
 
-const PAGE_SIZE = 30;
-
 const InventoryHistoryPage = () => {
   const toast = useAppToast();
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -61,25 +59,22 @@ const InventoryHistoryPage = () => {
     { enabled: !isWarehouseman },
   );
 
-  const [items, setItems] = useState<InventoryHistoryItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
-  const observerRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef<InventoryHistoryItem[]>([]);
-
-  useEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
 
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
+  const {
+    items,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    observerRef,
+    refetch,
+  } = useInventoryHistoryData(filters, sorts);
 
   const tableConfig = useMemo((): DataTableConfig<InventoryHistoryItem> => {
     const cols: DataTableColumn<InventoryHistoryItem>[] = [
@@ -254,93 +249,6 @@ const InventoryHistoryPage = () => {
     onVisibleColumnsChange,
     onColumnOrderChange,
   } = useInventoryHistoryColumns(tableConfig.columns);
-
-  const loadData = useCallback(
-    async (pageNum: number, append: boolean = false) => {
-      if (append) setLoadingMore(true);
-      else {
-        setLoading(true);
-        setError(null);
-      }
-
-      try {
-        const res = await inventoryHistoryGet({
-          page: pageNum,
-          size: PAGE_SIZE,
-          search: filters.search || undefined,
-          buildingIds:
-            filters.filterBuildingIds.length > 0
-              ? filters.filterBuildingIds
-              : undefined,
-          counterPartyIds:
-            filters.filterCounterPartyIds.length > 0
-              ? filters.filterCounterPartyIds
-              : undefined,
-          from: filters.filterFrom || undefined,
-          to: filters.filterTo || undefined,
-          sort:
-            sorts.length > 0
-              ? sorts.map((s) => `${s.field},${s.direction}`)
-              : undefined,
-        });
-
-        const newItems = res.data || [];
-        const total =
-          typeof res.metadata?.total === "number" ? res.metadata.total : 0;
-
-        if (append) {
-          setItems((prev) => {
-            const updated = [...prev, ...newItems];
-            setHasMore(updated.length < total);
-            return updated;
-          });
-        } else {
-          setItems(newItems);
-          setHasMore(newItems.length < total);
-        }
-        setPage(pageNum);
-      } catch (err: any) {
-        const msg =
-          err?.response?.data?.message ||
-          err?.message ||
-          "Маълумот юклашда хатолик";
-        setError(msg);
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [
-      filters.search,
-      filters.filterBuildingIds,
-      filters.filterCounterPartyIds,
-      filters.filterFrom,
-      filters.filterTo,
-      sorts,
-    ],
-  );
-
-  const refetch = useCallback(() => {
-    loadData(0, false);
-  }, [loadData]);
-
-  useEffect(() => {
-    refetch();
-  }, [refetch]);
-
-  useEffect(() => {
-    if (!observerRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loadingMore && !loading) {
-          loadData(page + 1, true);
-        }
-      },
-      { threshold: 0.1 },
-    );
-    observer.observe(observerRef.current);
-    return () => observer.disconnect();
-  }, [hasMore, loadingMore, loading, page, loadData]);
 
   const handleExportExcel = useCallback(async () => {
     try {
