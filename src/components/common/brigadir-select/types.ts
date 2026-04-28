@@ -17,6 +17,9 @@ export interface BrigadirSelectFieldProps {
   search: string;
   onSearchChange: (value: string) => void;
   filteredBrigadirs: BrigadirListItem[];
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   bossId: number | null;
   onBossIdChange: (id: number) => void;
   selectedBrigadir: BrigadirListItem | null;

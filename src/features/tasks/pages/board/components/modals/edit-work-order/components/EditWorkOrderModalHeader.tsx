@@ -39,7 +39,7 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
   workTypeName,
   unit,
   work,
-  // workOrderDetail,
+  workOrderDetail,
   currentStatus,
   statusChanging,
   isForeman,
@@ -48,6 +48,8 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
   // onMoneyRequestOpen,
 }: EditWorkOrderModalHeaderProps) {
   const status = currentStatus || work.status;
+  const sectionName =
+    workOrderDetail?.buildingSection || work.buildingSectionName || "";
   const { user } = useAuthStore();
   const isPTO = useMemo(
     () => (user?.roles ?? []).some((r) => String(r).toUpperCase() === "PTO"),
@@ -64,6 +66,7 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
         {workCode && (
           <span className="text-gray-500 font-medium">{workCode}</span>
         )}
+      
         {workTypeName && (
           <span
             className="text-gray-900 font-semibold truncate"
@@ -130,6 +133,9 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
               </Select>
             )}
       </div>
+      {sectionName && (
+          <span className=" font-medium "> {sectionName}</span>
+        )}
     </div>
   );
 });

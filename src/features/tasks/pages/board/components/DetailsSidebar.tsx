@@ -45,6 +45,9 @@ export interface DetailsSidebarProps {
   brigadirSearch: string;
   onBrigadirSearchChange: (v: string) => void;
   filteredBrigadirs: BrigadirOption[];
+  brigadirsHasMore?: boolean;
+  brigadirsLoadingMore?: boolean;
+  onLoadMoreBrigadirs?: () => void;
   bossId: number | null;
   onBossIdChange: (id: number) => void;
   selectedBrigadir: BrigadirOption | null;
@@ -109,6 +112,9 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   brigadirSearch,
   onBrigadirSearchChange,
   filteredBrigadirs,
+  brigadirsHasMore,
+  brigadirsLoadingMore,
+  onLoadMoreBrigadirs,
   bossId,
   onBossIdChange,
   selectedBrigadir,
@@ -243,6 +249,9 @@ export const DetailsSidebar = memo(function DetailsSidebar({
             search={brigadirSearch}
             onSearchChange={onBrigadirSearchChange}
             filteredBrigadirs={filteredBrigadirs}
+            hasMore={brigadirsHasMore}
+            loadingMore={brigadirsLoadingMore}
+            onLoadMore={onLoadMoreBrigadirs}
             bossId={bossId}
             onBossIdChange={onBossIdChange}
             selectedBrigadir={selectedBrigadir}

@@ -20,7 +20,7 @@ import {
   type WorkUpdateRequest,
   type ResourceCreateRequest,
   type ResourceUpdateRequest,
-  getBrigadirs,
+  getBrigadirsPage,
   getWorkRequiredById,
   getResourceTypes,
   type ResourceType,
@@ -411,29 +411,53 @@ export const useMoneyTypes = () => {
   return { moneyTypes, loading, error };
 };
 
-export const useBrigadirs = (requiredWorkId?: number) => {
-  const [brigadirs, setBrigadirs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export const useBrigadirs = (requiredWorkId?: number, search?: string) => {
+  const PAGE_SIZE = 30;
+  const query = useInfiniteQuery({
+    queryKey: ["workPlan", "brigadirs", requiredWorkId, search?.trim() || ""],
+    queryFn: ({ pageParam }) =>
+      getBrigadirsPage({
+        page: pageParam as number,
+        size: PAGE_SIZE,
+        search: search?.trim() || undefined,
+        requiredWorkId,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const total = lastPage.metadata?.total ?? 0;
+      const loaded = allPages.reduce((sum, p) => sum + (p.data?.length ?? 0), 0);
+      return loaded < total ? allPages.length : undefined;
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
 
-  const fetchBrigadirs = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const list = await getBrigadirs(requiredWorkId);
-      setBrigadirs(Array.isArray(list) ? list : []);
-    } catch (err: any) {
-      console.error("Brigadirs API Error:", err);
-      setError(err.message || "Биргадорлар юклашда хатолик");
-      setBrigadirs([]);
-    } finally {
-      setLoading(false);
+  const brigadirs = useMemo(() => {
+    const merged = query.data?.pages.flatMap((p) => p.data ?? []) ?? [];
+    const out: any[] = [];
+    const seenIds = new Set<number>();
+    for (const row of merged) {
+      if (row && typeof row === "object" && typeof (row as { id?: unknown }).id === "number") {
+        const id = (row as { id: number }).id;
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
+      }
+      out.push(row);
     }
+    return out;
+  }, [query.data]);
+
+  return {
+    brigadirs,
+    loading: query.isLoading,
+    loadingMore: query.isFetchingNextPage,
+    hasMore: Boolean(query.hasNextPage),
+    loadMore: () => {
+      if (!query.isFetchingNextPage && query.hasNextPage) {
+        void query.fetchNextPage();
+      }
+    },
+    error: query.error ? (query.error as Error).message : null,
+    refetch: query.refetch,
   };
-
-  useEffect(() => {
-    fetchBrigadirs();
-  }, [requiredWorkId]);
-
-  return { brigadirs, loading, error, refetch: fetchBrigadirs };
 };
