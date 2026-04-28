@@ -56,6 +56,7 @@ type DataTableProps<T extends { id: number | string; isFavorite?: boolean }> = {
   currentSorts?: Array<{ field: string; direction: "asc" | "desc" }>; // Current sort state
   rowClassName?: (row: T) => string; // Custom row className function
   fullWidth?: boolean;
+  stickyHeader?: boolean;
 };
 
 export function DataTable<
@@ -78,6 +79,7 @@ export function DataTable<
   currentSorts = [],
   rowClassName,
   fullWidth = false,
+  stickyHeader = false,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: "expanded" | "collapsed" = "expanded";
@@ -487,10 +489,13 @@ export function DataTable<
         className="space-y-4 w-full"
         style={{ maxWidth: windowWidth >= 1600 ? calculateMaxWidth() : "100%" }}
       >
-        <div className="w-full rounded-md overflow-x-auto">
+        <div
+          className={`w-full rounded-md ${stickyHeader ? "" : "overflow-x-auto"}`}
+        >
           <div className="w-full align-middle">
             <Table
               ref={tableRef}
+              noWrapper={stickyHeader}
               className="border-collapse"
               style={{
                 tableLayout: "fixed",
@@ -535,14 +540,20 @@ export function DataTable<
                 })}
                 {actions.length > 0 && <col style={{ width: "120px" }} />}
               </colgroup>
-              <TableHeader>
+              <TableHeader
+                className={stickyHeader ? "sticky top-0 z-10 bg-white" : ""}
+              >
                 <TableRow className="bg-gray-100">
-                  <TableHead className="w-12 border border-gray-200 text-center font-bold text-black">
+                  <TableHead
+                    className={`w-12 border border-gray-200 text-center font-bold text-black ${stickyHeader ? "bg-gray-100" : ""}`}
+                  >
                     #
                   </TableHead>
 
                   {(enableSelection || enableFavorite) && (
-                    <TableHead className="border border-gray-200">
+                    <TableHead
+                      className={`border border-gray-200 ${stickyHeader ? "bg-gray-100" : ""}`}
+                    >
                       <div className="flex items-center justify-center gap-2">
                         {enableSelection && onSelectAll && (
                           <Checkbox
@@ -565,7 +576,7 @@ export function DataTable<
                     return (
                       <TableHead
                         key={col.id}
-                        className="border border-gray-200 font-bold text-left pl-3 relative select-none"
+                        className={`border border-gray-200 font-bold text-left pl-3 relative select-none ${stickyHeader ? "bg-gray-100" : ""}`}
                         style={{
                           // Oxirgi ma'lumot ustuniga auto beramiz
                           width: isLastDataCol
@@ -613,7 +624,9 @@ export function DataTable<
                   })}
 
                   {actions.length > 0 && (
-                    <TableHead className="border border-gray-200 font-bold text-black text-center">
+                    <TableHead
+                      className={`border border-gray-200 font-bold text-black text-center ${stickyHeader ? "bg-gray-100" : ""}`}
+                    >
                       Амаллар
                     </TableHead>
                   )}
@@ -804,7 +817,7 @@ export function DataTable<
                                     String(row[col.accessor]).slice(0, 25)
                                   ) : (
                                     <span className="text-gray-400 italic">
-                                      Bo'sh
+                                      Бўш
                                     </span>
                                   )}
                                 </div>

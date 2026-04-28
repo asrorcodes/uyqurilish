@@ -15,7 +15,6 @@ type ConfirmDialogProps = {
   onConfirm: () => void;
   title?: string;
   description?: string;
-  /** Ixtiyoriy: sarlavha va tavsifdan keyin ko‘rsatiladigan kontent (masalan, kartochka qisqachasi) */
   extraContent?: React.ReactNode;
   confirmText?: string;
   cancelText?: string;
@@ -26,8 +25,8 @@ export function ConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
-  title = "Ishonchingiz komilmi?",
-  description = "Bu amalni qaytarib bo'lmaydi.",
+  title = "Ишончингиз комилми?",
+  description = "Бу амални қайтариб бўлмайди.",
   extraContent,
   confirmText = "Тасдиқлаш",
   cancelText = "Бекор қилиш",
