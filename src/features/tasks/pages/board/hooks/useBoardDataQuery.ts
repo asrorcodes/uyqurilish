@@ -132,12 +132,15 @@ export const useBoardDataQuery = (
   }, [filters]);
 
   const createdApiParams = useMemo(() => {
+    if (isWarehouseman) {
+      return apiParams;
+    }
     return {
       ...apiParams,
       workCategoryIds: undefined,
       bossIds: undefined,
     };
-  }, [apiParams]);
+  }, [apiParams, isWarehouseman]);
 
   const PAGE_SIZE = 20;
 
