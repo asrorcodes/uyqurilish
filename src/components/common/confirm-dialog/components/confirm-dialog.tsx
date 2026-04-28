@@ -19,7 +19,7 @@ type ConfirmDialogProps = {
   extraContent?: React.ReactNode;
   confirmText?: string;
   cancelText?: string;
-  variant?: 'default' | 'destructive';
+  variant?: 'default' | 'destructive' | 'primary';
 };
 
 export function ConfirmDialog({
@@ -45,7 +45,7 @@ export function ConfirmDialog({
           <AlertDialogCancel>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className={variant === 'destructive' ? 'bg-red-600 text-white hover:bg-red-700' : ''}
+            className={variant === 'destructive' ? 'bg-red-600 text-white hover:bg-red-700' : variant === 'primary' ? 'bg-[#635bff] text-white hover:bg-[#5548d9]' : ''}
           >
             {confirmText}
           </AlertDialogAction>
