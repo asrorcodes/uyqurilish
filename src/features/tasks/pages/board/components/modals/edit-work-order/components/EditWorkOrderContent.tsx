@@ -146,6 +146,9 @@ export interface EditWorkOrderContentProps {
   brigadirSearch: string;
   setBrigadirSearch: (v: string) => void;
   filteredBrigadirs: any[];
+  brigadirsHasMore?: boolean;
+  brigadirsLoadingMore?: boolean;
+  loadMoreBrigadirs?: () => void;
   bossId: number | null;
   setBossId: (v: number | null) => void;
   selectedBrigadir: any;
@@ -276,6 +279,9 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
     brigadirSearch,
     setBrigadirSearch,
     filteredBrigadirs,
+    brigadirsHasMore,
+    brigadirsLoadingMore,
+    loadMoreBrigadirs,
     bossId,
     setBossId,
     selectedBrigadir,
@@ -340,6 +346,9 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
                 brigadirSearch={brigadirSearch}
                 onBrigadirSearchChange={setBrigadirSearch}
                 filteredBrigadirs={filteredBrigadirs}
+                brigadirsHasMore={brigadirsHasMore}
+                brigadirsLoadingMore={brigadirsLoadingMore}
+                onLoadMoreBrigadirs={loadMoreBrigadirs}
                 bossId={bossId}
                 onBossIdChange={setBossId}
                 selectedBrigadir={selectedBrigadir ?? null}
