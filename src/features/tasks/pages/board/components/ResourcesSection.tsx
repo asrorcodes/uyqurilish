@@ -348,7 +348,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-8"
+                      className="h-8 bg-[#635bff] text-white"
                       disabled={isWarehouseman && isFinished}
                     >
                       <Plus size={14} className="mr-1" />
@@ -422,9 +422,14 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     }
                                     className="size-4 rounded border-gray-300 text-[#635bff] focus:ring-[#635bff] cursor-pointer shrink-0"
                                   />
-                                  <div className="flex-1 min-w-0" title={item.materialType}>
+                                  <div
+                                    className="flex-1 min-w-0"
+                                    title={item.materialType}
+                                  >
                                     <div className="text-sm font-medium truncate">
-                                      {item.materialType || "—"}
+                                      {item.materialType || "—"} {" ("}
+                                      {item.unit}
+                                      {")"}
                                     </div>
                                     <div className="text-xs text-gray-500">
                                       {item.code} · Омборда:{" "}
@@ -454,7 +459,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    className="w-full"
+                                    className="w-full bg-[#635bff] text-white"
                                     onClick={() => setShowNewResourceForm(true)}
                                   >
                                     Янги ресурс қўшиш
@@ -539,6 +544,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                                         type="button"
                                         variant="outline"
                                         size="sm"
+                                        className="bg-[#635bff] text-white"
                                         disabled={
                                           newResourceCreating ||
                                           !newResourceForm.name?.trim() ||
@@ -577,11 +583,12 @@ export const ResourcesSection = memo(function ResourcesSection({
                           onClick={() => onAddResourcePopoverOpenChange(false)}
                           disabled={addResourceSubmitLoading}
                         >
-                          Bekor qilish
+                          Бекор қилиш
                         </Button>
                         <Button
                           type="button"
                           size="sm"
+                          className="bg-[#635bff] text-white"
                           onClick={onAddResourcesFromPopover}
                           disabled={
                             addResourceSubmitLoading ||
