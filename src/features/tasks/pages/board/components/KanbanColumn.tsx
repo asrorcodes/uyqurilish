@@ -52,6 +52,7 @@ interface KanbanColumnProps {
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
   selectedBuildingName?: string | null;
+  selectedBuildingId?: number | null;
   searchQuery?: string;
   showArchived?: boolean;
   onShowArchivedChange?: (show: boolean) => void;
@@ -89,6 +90,7 @@ export const KanbanColumn = memo(
     onToggleSelect,
     selectedStatus,
     selectedBuildingName,
+    selectedBuildingId,
     searchQuery,
     showArchived = false,
     onShowArchivedChange,
@@ -627,8 +629,8 @@ export const KanbanColumn = memo(
                         (status === "IN_PROGRESS" || status === "FINISHED")
                       )) ||
                     (selectedBuildingName !== null &&
-                      selectedBuildingName !==
-                        (work.buildingName || work.buildingSectionName)))
+                      selectedBuildingId !== null &&
+                      selectedBuildingId !== work.buildingId))
                   }
                   searchQuery={searchQuery}
                 />

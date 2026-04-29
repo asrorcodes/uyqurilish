@@ -46,6 +46,9 @@ export function useBoardSelection({
   const [selectedBuildingName, setSelectedBuildingName] = useState<
     string | null
   >(null);
+  const [selectedBuildingId, setSelectedBuildingId] = useState<number | null>(
+    null,
+  );
 
   const selectedWorkIdsRef = useRef<number[]>([]);
   const selectedStatusRef = useRef<BoardStatus | null>(null);
@@ -88,11 +91,7 @@ export function useBoardSelection({
           if (firstWork) {
             // 1. Objekt (Building) bo'yicha cheklov
             // Eslatma: Ba'zi joylarda buildingName bo'sh, shuning uchun sectionName ni ham tekshiramiz
-            const firstB =
-              firstWork.buildingName || firstWork.buildingSectionName;
-            const currentB = work.buildingName || work.buildingSectionName;
-
-            if (firstB !== currentB) {
+            if (firstWork.buildingId !== work.buildingId) {
               return prev;
             }
 
@@ -234,8 +233,9 @@ export function useBoardSelection({
     if (selectedWorkIds.length === 0) {
       if (selectedStatus !== null) setSelectedStatus(null);
       if (selectedBuildingName !== null) setSelectedBuildingName(null);
+      if (selectedBuildingId !== null) setSelectedBuildingId(null);
     }
-  }, [selectedWorkIds, selectedStatus, selectedBuildingName]);
+  }, [selectedWorkIds, selectedStatus, selectedBuildingName, selectedBuildingId]);
 
   useEffect(() => {
     const header = boardHeaderRef.current;
@@ -250,10 +250,12 @@ export function useBoardSelection({
         setSelectedBuildingName(
           firstWork.buildingName || firstWork.buildingSectionName || "",
         );
+        setSelectedBuildingId(firstWork.buildingId);
       }
     } else {
       setSelectedStatus(null);
       setSelectedBuildingName(null);
+      setSelectedBuildingId(null);
     }
 
     header.setSelectedCount(selectedWorkIds.length);
@@ -290,6 +292,7 @@ export function useBoardSelection({
   }, [
     selectedWorkIds,
     selectedStatus,
+    selectedBuildingId,
     selectedWorks,
     hasMixedProgressFinished,
   ]);
@@ -329,6 +332,7 @@ export function useBoardSelection({
     selectedWorkIds,
     selectedStatus,
     selectedBuildingName,
+    selectedBuildingId,
     selectedWorks,
     handleToggleSelectWork,
     handleCompleteSelected,

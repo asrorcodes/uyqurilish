@@ -1,0 +1,1 @@
+import{r as o}from"./react-vendor-CDyScOJz.js";const b=({hasMore:e,isLoading:r,onLoadMore:n})=>{const c=o.useRef(null);return o.useEffect(()=>{const t=c.current;if(!t||!e||r)return;const u=new IntersectionObserver(f=>{const s=f[0];s!=null&&s.isIntersecting&&e&&!r&&n()},{threshold:.1});return u.observe(t),()=>u.unobserve(t)},[e,r,n]),c};export{b as u};

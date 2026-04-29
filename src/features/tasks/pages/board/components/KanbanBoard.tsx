@@ -40,6 +40,7 @@ interface KanbanBoardProps {
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
   selectedBuildingName?: string | null;
+  selectedBuildingId?: number | null;
   searchQuery?: string;
   showArchived?: boolean;
   onShowArchivedChange?: (show: boolean) => void;
@@ -88,6 +89,7 @@ export const KanbanBoard = memo(
     onToggleSelect,
     selectedStatus,
     selectedBuildingName,
+    selectedBuildingId,
     searchQuery,
     showArchived = false,
     onShowArchivedChange,
@@ -252,6 +254,7 @@ export const KanbanBoard = memo(
                 onToggleSelect={onToggleSelect}
                 selectedStatus={selectedStatus}
                 selectedBuildingName={selectedBuildingName}
+                selectedBuildingId={selectedBuildingId}
                 searchQuery={searchQuery}
                 showArchived={showArchived}
                 onShowArchivedChange={onShowArchivedChange}

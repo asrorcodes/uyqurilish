@@ -14,18 +14,22 @@ import {
   YAxis,
   CartesianGrid,
 } from "recharts";
+import { useRef, useState } from "react";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 import { FileDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { BuildingItem } from "../types/building";
-import { BuildingStatsHeader } from "./BuildingStatsHeader";
 
 export interface BuildingReportsTabProps {
   buildingId: number | null;
   building?: BuildingItem | null;
 }
 
-export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabProps) {
+export function BuildingReportsTab({ buildingId }: BuildingReportsTabProps) {
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const formatSum = (n: number) =>
     n.toLocaleString("en-US", {
@@ -33,27 +37,98 @@ export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabP
       maximumFractionDigits: 0,
     });
 
+  const handleExportPdf = async () => {
+    if (!reportRef.current || isExporting) return;
+    setIsExporting(true);
+    try {
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+
+      const pdf = new jsPDF({
+        orientation: "p",
+        unit: "mm",
+        format: "a4",
+      });
+
+      const margin = 8;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const contentWidth = pageWidth - margin * 2;
+      const contentHeight = pageHeight - margin * 2;
+      const sourcePageHeightPx = Math.floor(
+        (contentHeight * canvas.width) / contentWidth,
+      );
+
+      let offsetY = 0;
+      let pageIndex = 0;
+
+      while (offsetY < canvas.height) {
+        const chunkHeight = Math.min(sourcePageHeightPx, canvas.height - offsetY);
+        const pageCanvas = document.createElement("canvas");
+        pageCanvas.width = canvas.width;
+        pageCanvas.height = chunkHeight;
+        const ctx = pageCanvas.getContext("2d");
+        if (!ctx) break;
+
+        ctx.drawImage(
+          canvas,
+          0,
+          offsetY,
+          canvas.width,
+          chunkHeight,
+          0,
+          0,
+          canvas.width,
+          chunkHeight,
+        );
+
+        const pageImg = pageCanvas.toDataURL("image/png");
+        const renderHeight = (chunkHeight * contentWidth) / canvas.width;
+
+        if (pageIndex > 0) pdf.addPage();
+        pdf.addImage(pageImg, "PNG", margin, margin, contentWidth, renderHeight);
+
+        offsetY += chunkHeight;
+        pageIndex += 1;
+      }
+
+      pdf.save(`building-report-${buildingId ?? "dashboard"}.pdf`);
+    } catch (error) {
+      console.error("PDF export failed:", error);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      {building && (
+      {/* {building && (
         <BuildingStatsHeader
           building={building}
           className="border-b border-gray-200 pb-1 mb-4"
         />
-      )}
+      )} */}
 
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold text-gray-900">Dashboard</h2>
         <Button
           size="sm"
-          className="bg-orange-500 hover:bg-orange-600 text-white"
+          className="bg-[#635bff] hover:bg-[#5548e6] text-white"
           type="button"
+          onClick={handleExportPdf}
+          disabled={isExporting}
         >
           <FileDown className="mr-1.5 size-4" />
-          PDF yuklab olish
+          {isExporting ? "PDF тайёрланмоқда..." : "PDF yuklab olish"}
         </Button>
       </div>
 
+      <div ref={reportRef} className="space-y-4 rounded-md bg-white p-2">
+        {/* <h3 className="text-lg font-semibold text-gray-900">Dashboardde</h3> */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="border-[#e5dcb0] bg-[#fffdf0]">
           <CardHeader className="py-2 border-b border-[#e5dcb0]">
@@ -265,6 +340,7 @@ export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabP
       {buildingId == null && (
         <p className="text-sm text-gray-500">Объект танланмаган.</p>
       )}
+      </div>
     </div>
   );
 }

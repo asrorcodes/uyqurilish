@@ -137,6 +137,7 @@ const TasksBoardPage = () => {
     selectedWorkIds,
     selectedStatus,
     selectedBuildingName,
+    selectedBuildingId,
     selectedWorks,
     handleToggleSelectWork,
     handleRequestMoneySuccess,
@@ -377,6 +378,7 @@ const TasksBoardPage = () => {
             onToggleSelect={isAccountant ? undefined : handleToggleSelectWork}
             selectedStatus={selectedStatus}
             selectedBuildingName={selectedBuildingName}
+            selectedBuildingId={selectedBuildingId}
             searchQuery={filters.search}
             showArchived={showArchived}
             onShowArchivedChange={setShowArchived}
