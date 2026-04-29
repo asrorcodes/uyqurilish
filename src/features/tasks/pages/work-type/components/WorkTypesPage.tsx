@@ -685,6 +685,7 @@ const WorkTypesPage = () => {
             onVisibleColumnsChange={onVisibleColumnsChange}
             onColumnOrderChange={onColumnOrderChange}
             currentSorts={sorts}
+            stickyHeader={true}
           />
           {hasMore && (
             <div

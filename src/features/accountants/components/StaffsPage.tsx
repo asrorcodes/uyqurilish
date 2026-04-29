@@ -604,6 +604,7 @@ export const StaffsPage = () => {
               columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
+              stickyHeader={true}
             />
 
             {hasMore && !isLoading && staffs.length > 0 && (

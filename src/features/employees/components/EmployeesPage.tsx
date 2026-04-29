@@ -314,6 +314,7 @@ const EmployeesPage = () => {
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
+              stickyHeader={true}
             />
             {/* Infinite scroll trigger */}
             <div ref={observerRef} className="h-4" />

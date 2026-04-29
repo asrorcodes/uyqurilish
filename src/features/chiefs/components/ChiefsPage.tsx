@@ -213,7 +213,7 @@ const ChiefsPage = () => {
           <ChiefsPageErrorState error={error} onRetry={refetch} />
         ) : (
           <table className="w-full border-collapse">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-white">
               <tr>
                 <th className={`${thClass} w-10`}>#</th>
                 <th

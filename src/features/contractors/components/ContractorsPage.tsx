@@ -298,7 +298,7 @@ const ContractorsPage = () => {
         className="flex-1 overflow-y-auto bg-gray-50 flex-shrink-0"
         style={{ maxHeight: tableHeight }}
       >
-        <div className="bg-white border rounded-lg m-4 overflow-x-auto">
+        <div className="bg-white border rounded-lg">
           <table
             className="w-full"
             style={{ tableLayout: "fixed", minWidth: "100%" }}
@@ -309,8 +309,8 @@ const ContractorsPage = () => {
                 <col key={col.id} style={{ width: `${col.width || 150}px` }} />
               ))}
             </colgroup>
-            <thead>
-              <tr className="border-b bg-gray-50">
+            <thead className="sticky top-0 z-10 bg-gray-50">
+              <tr className="border-b">
                 <th className="py-4 px-2 text-center font-semibold text-sm text-gray-700 w-16">
                   <div className="flex items-center justify-center gap-2">
                     <span>N#</span>
