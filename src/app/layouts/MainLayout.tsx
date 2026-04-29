@@ -466,7 +466,7 @@ const MainLayout = memo(function MainLayout() {
 
       {/* Asosiy kontent qismi */}
       <div
-        className="flex flex-1 flex-col relative"
+        className="relative flex min-h-0 flex-1 flex-col"
         style={{ width: isPTO ? "100%" : `calc(100% - ${sidebarWidth}px)` }}
       >
         {!isPTO && (
@@ -673,7 +673,7 @@ const MainLayout = memo(function MainLayout() {
         )}
 
         {/* Sahifalar chiqadigan joy */}
-        <main className="relative flex-1 bg-gray-50 dark:bg-gray-900 overflow-auto">
+        <main className="relative min-h-0 flex-1 overflow-auto bg-gray-50 dark:bg-gray-900">
           <Outlet />
           <Toaster />
         </main>

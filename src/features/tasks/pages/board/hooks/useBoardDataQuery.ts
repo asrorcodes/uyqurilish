@@ -165,12 +165,14 @@ export const useBoardDataQuery = (
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
+      const n = lastPage.data.length;
+      if (n === 0) return undefined;
+      if (n < PAGE_SIZE) return undefined;
       const loaded = allPages.reduce((acc, p) => acc + p.data.length, 0);
-      if (lastPage.total !== undefined && loaded < lastPage.total) {
-        return allPages.length;
+      if (lastPage.total !== undefined && loaded >= lastPage.total) {
+        return undefined;
       }
-      if (lastPage.data.length === PAGE_SIZE) return allPages.length;
-      return undefined;
+      return allPages.length;
     },
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -222,15 +224,17 @@ export const useBoardDataQuery = (
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
+      const n = lastPage.inProgress.length;
+      if (n === 0) return undefined;
+      if (n < PAGE_SIZE) return undefined;
       const loaded = allPages.reduce((s, p) => s + p.inProgress.length, 0);
       if (
         lastPage.inProgressTotal !== undefined &&
-        loaded < lastPage.inProgressTotal
+        loaded >= lastPage.inProgressTotal
       ) {
-        return allPages.length;
+        return undefined;
       }
-      if (lastPage.inProgress.length === PAGE_SIZE) return allPages.length;
-      return undefined;
+      return allPages.length;
     },
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -292,15 +296,20 @@ export const useBoardDataQuery = (
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
+      const n = lastPage.finished.length;
+      if (n === 0) return undefined;
       const loaded = allPages.reduce((s, p) => s + p.finished.length, 0);
       if (
         lastPage.finishedTotal !== undefined &&
-        loaded < lastPage.finishedTotal
+        loaded >= lastPage.finishedTotal
       ) {
-        return allPages.length;
+        return undefined;
       }
-      if (lastPage.finished.length === PAGE_SIZE) return allPages.length;
-      return undefined;
+      /** Bir sahifada ikkita GET (PENDING + COMPLETED) — maksimal elementlar soni */
+      const maxChunk =
+        isWarehouseman && !isForeman ? PAGE_SIZE : PAGE_SIZE * 2;
+      if (n < maxChunk) return undefined;
+      return allPages.length;
     },
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,

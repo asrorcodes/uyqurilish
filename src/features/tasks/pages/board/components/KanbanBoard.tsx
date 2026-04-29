@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useEffect } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { KanbanColumn } from "./KanbanColumn";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import { COLUMN_CONFIG } from "../utils/constants";
@@ -103,37 +103,29 @@ export const KanbanBoard = memo(
     inProgressTotal,
     finishedTotal,
   }: KanbanBoardProps) => {
-    const observerTarget = useRef<HTMLDivElement>(null);
+    const createdInfiniteLoad = useMemo(
+      () =>
+        hasMoreCreated && loadMoreCreated
+          ? {
+              hasMore: hasMoreCreated,
+              loading: loadingMoreCreated,
+              onLoadMore: loadMoreCreated,
+            }
+          : undefined,
+      [hasMoreCreated, loadMoreCreated, loadingMoreCreated],
+    );
 
-    // Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash
-    useEffect(() => {
-      if (
-        !observerTarget.current ||
-        (!hasMoreCreated && !hasMoreActive) ||
-        loadingMoreCreated ||
-        loadingMoreActive
-      )
-        return;
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
-          if (!entry?.isIntersecting) return;
-          if (hasMoreCreated && loadMoreCreated) loadMoreCreated();
-          if (hasMoreActive && loadMoreActive) loadMoreActive();
-        },
-        { rootMargin: "100px", threshold: 0 },
-      );
-      const target = observerTarget.current;
-      observer.observe(target);
-      return () => observer.disconnect();
-    }, [
-      hasMoreCreated,
-      hasMoreActive,
-      loadMoreCreated,
-      loadMoreActive,
-      loadingMoreCreated,
-      loadingMoreActive,
-    ]);
+    const activeInfiniteLoad = useMemo(
+      () =>
+        hasMoreActive && loadMoreActive
+          ? {
+              hasMore: hasMoreActive,
+              loading: loadingMoreActive,
+              onLoadMore: loadMoreActive,
+            }
+          : undefined,
+      [hasMoreActive, loadMoreActive, loadingMoreActive],
+    );
 
     const handleCardClick = useCallback(
       (work: BoardWorkItem) => {
@@ -204,14 +196,20 @@ export const KanbanBoard = memo(
     }, [showArchived]);
 
     return (
-      <div className="flex flex-col gap-4 h-full">
+      <div className="flex h-full min-h-0 flex-col gap-4">
         {/* Barcha ko'rinadigan ustunlar bitta qatorda; ARCHIVED bo'lsa, o'ng tomonda scroll bilan ko'rinadi */}
-        <div className="relative flex-1 min-h-0">
-          <div className="flex gap-4 flex-1 pb-4">
+        <div className="relative min-h-0 flex-1">
+          <div className="flex min-h-0 flex-1 gap-4 pb-4">
             {visibleColumns.map(({ status, title, color }) => {
             const displayTitle = columnTitleOverrides?.[status] ?? title;
             const isCreated = status === "CREATED" && !isWarehouseman;
             const works = columnData[status] || [];
+            const infiniteLoad =
+              status === "CREATED"
+                ? createdInfiniteLoad
+                : status === "IN_PROGRESS" || status === "FINISHED"
+                  ? activeInfiniteLoad
+                  : undefined;
             const total = columnTotals[status];
             // Faqat shu ustun API si — tez yuklangan ustun darhol ko‘rinadi
             const isLoading =
@@ -258,20 +256,11 @@ export const KanbanBoard = memo(
                 showArchived={showArchived}
                 onShowArchivedChange={onShowArchivedChange}
                 isWarehouseman={isWarehouseman}
+                infiniteLoad={infiniteLoad}
               />
             );
           })}
           </div>
-        </div>
-
-        {/* Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash */}
-        <div
-          ref={observerTarget}
-          className="flex items-center justify-center py-3 min-h-[48px]"
-        >
-          {(loadingMoreCreated || loadingMoreActive) && (
-            <span className="text-muted-foreground text-sm">Юкланмоқда…</span>
-          )}
         </div>
       </div>
     );

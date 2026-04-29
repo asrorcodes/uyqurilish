@@ -1,4 +1,12 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type UIEvent,
+  type WheelEvent,
+} from "react";
 import { Plus, MoreVertical, Loader2, Archive } from "lucide-react";
 import {
   Popover,
@@ -9,6 +17,11 @@ import { KanbanCard } from "./KanbanCard";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import type { WorkCategoryItem } from "@/types/categories";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+
+/** Pastdan shu masofada keyingi sahifa so‘raladi (prefetch — sekinlik kamayadi) */
+const INFINITE_EDGE_PX = 280;
+/** Ketma-ket chaqiruvlarni ajratish (ikki marta yuklash oldini) */
+const INFINITE_COOLDOWN_MS = 240;
 
 interface KanbanColumnProps {
   status: BoardStatus;
@@ -44,6 +57,12 @@ interface KanbanColumnProps {
   onShowArchivedChange?: (show: boolean) => void;
   /** WAREHOUSEMAN uchun CREATED ustunining maxsus UI (+ tugma, category filter) yashirilsin */
   isWarehouseman?: boolean;
+  /** Keyingi sahifa — faqat ustun ichida scroll / g‘ildirak (avto zanjir yo‘q) */
+  infiniteLoad?: {
+    hasMore: boolean;
+    loading: boolean;
+    onLoadMore: () => void;
+  };
 }
 
 export const KanbanColumn = memo(
@@ -74,12 +93,15 @@ export const KanbanColumn = memo(
     showArchived = false,
     onShowArchivedChange,
     isWarehouseman = false,
+    infiniteLoad,
   }: KanbanColumnProps) => {
     const { user } = useAuthStore();
     const roles = (user?.roles ?? []).map((r) => String(r).toUpperCase());
     const isForeman = roles.includes("FOREMAN");
     const isAdmin = roles.includes("ADMIN");
     const containerRef = useRef<HTMLDivElement>(null);
+    const userScrolledInColumnRef = useRef(false);
+    const lastInfiniteLoadAtRef = useRef(0);
     const dragOverRafRef = useRef<number | null>(null);
     const pendingClientYRef = useRef(0);
     const lastInsertIndexRef = useRef<number | null>(null);
@@ -327,15 +349,58 @@ export const KanbanColumn = memo(
       };
     }, []);
 
+    useEffect(() => {
+      userScrolledInColumnRef.current = false;
+    }, [status]);
+
+    /** Scroll bar yo‘q bo‘lsa ham pastga g‘ildirak — keyingi sahifa (cooldown) */
+    const handleColumnWheel = useCallback(
+      (e: WheelEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        userScrolledInColumnRef.current = true;
+        if (!infiniteLoad?.hasMore || !infiniteLoad.onLoadMore) return;
+        if (infiniteLoad.loading) return;
+        if (e.deltaY <= 0) return;
+        const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+        const noOverflow = el.scrollHeight <= el.clientHeight + 12;
+        if (!noOverflow && distance > INFINITE_EDGE_PX) return;
+        const now = Date.now();
+        if (now - lastInfiniteLoadAtRef.current < INFINITE_COOLDOWN_MS) return;
+        lastInfiniteLoadAtRef.current = now;
+        infiniteLoad.onLoadMore();
+      },
+      [infiniteLoad?.hasMore, infiniteLoad?.loading, infiniteLoad?.onLoadMore],
+    );
+
+    const handleColumnScroll = useCallback(
+      (e: UIEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        if (el.scrollTop > 0) userScrolledInColumnRef.current = true;
+        if (!infiniteLoad?.hasMore || !infiniteLoad.onLoadMore) return;
+        if (infiniteLoad.loading) return;
+        if (!userScrolledInColumnRef.current) return;
+        const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+        if (distance > INFINITE_EDGE_PX) return;
+        const now = Date.now();
+        if (now - lastInfiniteLoadAtRef.current < INFINITE_COOLDOWN_MS) return;
+        lastInfiniteLoadAtRef.current = now;
+        infiniteLoad.onLoadMore();
+      },
+      [infiniteLoad?.hasMore, infiniteLoad?.loading, infiniteLoad?.onLoadMore],
+    );
+
     return (
-      <div className={`flex-1 min-w-[320px] flex flex-col`}>
+      <div
+        className="flex min-h-0 min-w-[320px] flex-1 flex-col"
+        aria-label={title}
+      >
         {/* Column header */}
         <div className="flex items-center justify-between mb-3 px-2">
           <div className="flex items-center gap-2">
             <h2 className="text-[13px] font-semibold text-gray-700 tracking-wide uppercase">
-              {total != null ? `${title} (${total})` : title}
+              {total != null ? `${title}` : title}
             </h2>
-            <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
+            <span className="inline-flex items-center justify-center rounded-full  text-xs font-semibold min-w-[24px] h-6">
               {total != null ? `(${works.length} / ${total})` : works.length}
             </span>
 
@@ -494,6 +559,8 @@ export const KanbanColumn = memo(
           onDragOver={canDrop ? handleDragOver : undefined}
           onDragLeave={canDrop ? handleDragLeave : undefined}
           onDrop={canDrop ? handleDrop : undefined}
+          onScroll={infiniteLoad ? handleColumnScroll : undefined}
+          onWheel={infiniteLoad ? handleColumnWheel : undefined}
         >
           {/* Empty / loading states */}
           {works.length === 0 && dragOverIndex === null && (
@@ -589,6 +656,12 @@ export const KanbanColumn = memo(
               <div className="h-2 w-24 bg-blue-100 rounded" />
             </div>
           )}
+
+          {infiniteLoad?.loading ? (
+            <div className="py-2 text-center text-xs text-muted-foreground">
+              Юкланмоқда…
+            </div>
+          ) : null}
         </div>
 
         {/* Add new button */}
