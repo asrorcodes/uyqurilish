@@ -471,6 +471,7 @@ const WorkCategoriesPage = () => {
           onVisibleColumnsChange={onVisibleColumnsChange}
           onColumnOrderChange={onColumnOrderChange}
           currentSorts={sorts}
+          stickyHeader={true}
         />
         <div className="flex justify-center p-4">
           {loadingMore && (

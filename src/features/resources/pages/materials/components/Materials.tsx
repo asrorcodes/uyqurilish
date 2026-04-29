@@ -887,7 +887,7 @@ const Materials = memo(function Materials({
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
-              stickyHeader
+              stickyHeader={true}
             />
             {/* Loading more indicator and observer target - faqat scroll qilinganda */}
             {hasMore && !loading && allData.length > 0 && (
