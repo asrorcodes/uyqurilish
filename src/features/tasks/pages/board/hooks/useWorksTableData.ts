@@ -1,4 +1,14 @@
-import { useRef, useState, useMemo, useCallback, useEffect } from "react";
+import {
+  useRef,
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  type RefObject,
+  type UIEventHandler,
+  type WheelEventHandler,
+  type UIEvent,
+} from "react";
 import { useDebounce } from "@/features/resources/pages/resourceBoardPage/hooks/useDebounce";
 import { useWorksTableInfiniteQuery } from "./useWorksTableQuery";
 import type { WorksTableItem } from "../api/boardApi";
@@ -12,6 +22,22 @@ export interface UseWorksTableDataParams {
   refreshTrigger?: number;
 }
 
+export interface UseWorksTableDataResult {
+  allData: WorksTableItem[];
+  total: number;
+  loading: boolean;
+  error: Error | null;
+  isError: boolean;
+  isFetching: boolean;
+  fetchNextPage: (() => void) | ((options?: unknown) => Promise<unknown>);
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  refetch: () => Promise<unknown>;
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
+  handleScroll: UIEventHandler<HTMLDivElement>;
+  handleWheel: WheelEventHandler<HTMLDivElement>;
+}
+
 /**
  * Жадвал маълумоти: board cache (filter + client pagination) ёки API infinite query.
  * Intersection Observer орқали infinite scroll.
@@ -21,8 +47,10 @@ export function useWorksTableData({
   searchQuery,
   dataFromBoard,
   refreshTrigger,
-}: UseWorksTableDataParams) {
-  const observerTarget = useRef<HTMLTableRowElement>(null);
+}: UseWorksTableDataParams): UseWorksTableDataResult {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const userScrollIntentRef = useRef(false);
+  const lastLoadMoreAtRef = useRef(0);
   const debouncedSearch = useDebounce(searchQuery ?? "", 500);
 
   const useBoardCache = Array.isArray(dataFromBoard);
@@ -82,30 +110,39 @@ export function useWorksTableData({
     }
   }, [refreshTrigger, useBoardCache]);
 
-  useEffect(() => {
-    if (!observerTarget.current || !hasNextPage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (
-          entry.isIntersecting &&
-          hasNextPage &&
-          !loading &&
-          !isFetchingNextPage
-        ) {
-          fetchNextPage();
-        }
-      },
-      { threshold: 0.1 },
-    );
-
-    const currentTarget = observerTarget.current;
-    observer.observe(currentTarget);
-    return () => {
-      if (currentTarget) observer.unobserve(currentTarget);
-    };
+  const tryLoadMore = useCallback(() => {
+    if (!hasNextPage || loading || isFetchingNextPage) return;
+    const now = Date.now();
+    if (now - lastLoadMoreAtRef.current < 240) return;
+    lastLoadMoreAtRef.current = now;
+    fetchNextPage();
   }, [hasNextPage, loading, isFetchingNextPage, fetchNextPage]);
+
+  const handleScroll = useCallback(
+    (e: UIEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      if (el.scrollTop > 0) userScrollIntentRef.current = true;
+      if (!userScrollIntentRef.current) return;
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      if (distance > 220) return;
+      tryLoadMore();
+    },
+    [tryLoadMore],
+  );
+
+  const handleWheel = useCallback(() => {
+    userScrollIntentRef.current = true;
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    // If content does not overflow yet, wheel should still be able to load next page.
+    if (el.scrollHeight <= el.clientHeight + 12) {
+      tryLoadMore();
+    }
+  }, [tryLoadMore]);
+
+  useEffect(() => {
+    userScrollIntentRef.current = false;
+  }, [debouncedSearch, useBoardCache]);
 
   return {
     allData,
@@ -118,6 +155,8 @@ export function useWorksTableData({
     hasNextPage,
     isFetchingNextPage,
     refetch,
-    observerTarget,
+    scrollContainerRef,
+    handleScroll,
+    handleWheel,
   };
 }

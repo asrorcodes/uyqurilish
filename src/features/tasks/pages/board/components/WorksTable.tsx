@@ -54,7 +54,9 @@ export const WorksTable = memo(function WorksTable({
     hasNextPage,
     isFetchingNextPage,
     refetch,
-    observerTarget,
+    scrollContainerRef,
+    handleScroll,
+    handleWheel,
   } = useWorksTableData({
     size,
     searchQuery,
@@ -173,27 +175,32 @@ export const WorksTable = memo(function WorksTable({
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-auto"
+        onScroll={handleScroll}
+        onWheel={handleWheel}
+      >
         <div className="min-w-full">
-          <Table>
+          <Table className="w-full table-fixed">
             <TableHeader className="sticky top-0 z-10 bg-gradient-to-b from-gray-50 to-white">
               <TableRow className="border-b-2 border-gray-200 hover:bg-transparent">
                 <TableHead className="w-[70px] px-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">
                   ID
                 </TableHead>
-                <TableHead className="font-semibold text-gray-700 text-xs uppercase tracking-wider">
+                <TableHead className="w-[34%] font-semibold text-gray-700 text-xs uppercase tracking-wider">
                   Иш тури
                 </TableHead>
-                <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
+                <TableHead className="w-[120px] text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
                   Режа
                 </TableHead>
-                <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
+                <TableHead className="w-[120px] text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
                   Бажарилди
                 </TableHead>
-                <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
+                <TableHead className="w-[120px] text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
                   Жараёнда
                 </TableHead>
-                <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
+                <TableHead className="w-[120px] text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
                   Қолдиқ
                 </TableHead>
                 <TableHead className="w-[100px] font-semibold text-gray-700 text-xs uppercase tracking-wider">
@@ -233,7 +240,7 @@ export const WorksTable = memo(function WorksTable({
                           <div className="font-medium text-gray-900 group-hover:text-[#635bff] transition-colors">
                             <TruncatedTextWithTooltip
                               text={item.workType}
-                              className="block truncate"
+                              className="block w-full truncate"
                               side="top"
                             />
                           </div>
@@ -312,7 +319,7 @@ export const WorksTable = memo(function WorksTable({
                   })}
 
                   {hasNextPage && (
-                    <TableRow ref={observerTarget}>
+                    <TableRow>
                       <TableCell colSpan={8} className="text-center py-8">
                         {isFetchingNextPage && (
                           <div className="flex items-center justify-center gap-2">

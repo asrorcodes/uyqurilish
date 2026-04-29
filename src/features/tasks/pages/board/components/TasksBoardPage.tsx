@@ -47,7 +47,6 @@ import { useWorkModal } from "../hooks/useWorkModal";
 import { useBoardSelection } from "../hooks/useBoardSelection";
 import { useBoardWorkActions } from "../hooks/useBoardWorkActions";
 import { useBoardNotificationDeepLinks } from "../hooks/useBoardNotificationDeepLinks";
-import { boardWorkItemToTableItem } from "../utils/boardTableUtils";
 import { useAppToast } from "@/components/common/toast";
 import { useBoardHeader } from "../context/BoardHeaderContext";
 import { BoardErrorState, BoardModalChunkFallback } from "./ui";
@@ -160,20 +159,6 @@ const TasksBoardPage = () => {
     isForeman,
     isWarehouseman,
   });
-
-  /**
-   * Faqat jadval rejimida kerak — kanban’da og‘ir map + yangi massiv yaratilmaydi.
-   */
-  const tableDataFromBoard = useMemo(() => {
-    if (viewMode !== "table") return [];
-    const combined: BoardWorkItem[] = [
-      ...created,
-      ...inProgress,
-      ...finished,
-      ...(showArchived ? archived : []),
-    ];
-    return combined.map(boardWorkItemToTableItem);
-  }, [viewMode, created, inProgress, finished, archived, showArchived]);
 
   const handleCardClick = useCallback(
     (work: BoardWorkItem) => {
@@ -347,7 +332,7 @@ const TasksBoardPage = () => {
   const showWorkModalShell = activeWork != null && activeWorkMode != null;
 
   return (
-    <div className="h-full flex flex-col bg-slate-50">
+    <div className="flex h-full min-h-0 flex-col bg-slate-50">
       <div className="sticky top-0 z-20 bg-slate-50">
         <BoardFilters
           filters={filters}
@@ -359,12 +344,11 @@ const TasksBoardPage = () => {
         />
       </div>
 
-      <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
+      <div className="relative min-h-0 flex-1 overflow-x-auto overflow-y-auto px-4 pb-4 pt-3">
         {viewMode === "table" ? (
           <WorksTable
             size={TABLE_SIZE}
             searchQuery={filters.search}
-            dataFromBoard={tableDataFromBoard}
           />
         ) : error ? (
           <BoardErrorState message={error} onRetry={() => refetch()} />
