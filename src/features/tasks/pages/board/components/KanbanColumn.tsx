@@ -616,6 +616,8 @@ export const KanbanColumn = memo(
                   }
                   onToggleSelect={onToggleSelect}
                   isCheckboxDisabled={
+                    (((status === "IN_PROGRESS" || status === "FINISHED") &&
+                      Number(work.progress ?? 0) >= 100) ||
                     (selectedStatus !== null &&
                       selectedStatus !== status &&
                       !(
@@ -626,7 +628,7 @@ export const KanbanColumn = memo(
                       )) ||
                     (selectedBuildingName !== null &&
                       selectedBuildingName !==
-                        (work.buildingName || work.buildingSectionName))
+                        (work.buildingName || work.buildingSectionName)))
                   }
                   searchQuery={searchQuery}
                 />
