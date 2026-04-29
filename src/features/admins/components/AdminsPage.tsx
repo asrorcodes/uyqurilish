@@ -292,6 +292,7 @@ const AdminsPage = () => {
           config={tableConfig}
           storageKey="admins-table-widths"
           currentSorts={sorts}
+          stickyHeader={true}
         />
       </div>
 

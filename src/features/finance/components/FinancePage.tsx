@@ -636,6 +636,7 @@ const FinancePage = () => {
                 onVisibleColumnsChange={onVisibleColumnsChange}
                 onColumnOrderChange={onColumnOrderChange}
                 currentSorts={sorts}
+                stickyHeader={true}
               />
 
               {hasMore && !loading && allDisplayData.length > 0 && (
