@@ -12,7 +12,6 @@ build_dev:
   stage: build
   image: node:20-alpine
   script:
-    - echo "Installing dependencies..."
     - npm ci
     - npm run build:dev
   artifacts:
@@ -31,19 +30,10 @@ deploy_dev:
     CONTAINER_NAME: "erp-frontend-dev"
   script:
     - echo "Building DEV Docker image locally..."
-    - docker build \
-      --build-arg BUILD_MODE=development \
-      --build-arg VITE_ENV=development \
-      -t $IMAGE_NAME:dev-latest .
-
+    - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-latest .
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
-
-    - docker run -d \
-      --name $CONTAINER_NAME \
-      --restart unless-stopped \
-      -p 5174:80 \
-      $IMAGE_NAME:dev-latest
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5174:80 $IMAGE_NAME:dev-latest
   only:
     - dev
   dependencies:
@@ -74,19 +64,10 @@ deploy_test:
     CONTAINER_NAME: "erp-frontend-test"
   script:
     - echo "Building TEST Docker image locally..."
-    - docker build \
-      --build-arg BUILD_MODE=test \
-      --build-arg VITE_ENV=test \
-      -t $IMAGE_NAME:test-latest .
-
+    - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-latest .
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
-
-    - docker run -d \
-      --name $CONTAINER_NAME \
-      --restart unless-stopped \
-      -p 5175:80 \
-      $IMAGE_NAME:test-latest
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5175:80 $IMAGE_NAME:test-latest
   only:
     - test
   dependencies:
@@ -117,19 +98,10 @@ deploy_prod:
     CONTAINER_NAME: "erp-frontend-prod"
   script:
     - echo "Building PROD Docker image locally..."
-    - docker build \
-      --build-arg BUILD_MODE=production \
-      --build-arg VITE_ENV=production \
-      -t $IMAGE_NAME:prod-latest .
-
+    - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-latest .
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
-
-    - docker run -d \
-      --name $CONTAINER_NAME \
-      --restart unless-stopped \
-      -p 5555:80 \
-      $IMAGE_NAME:prod-latest
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5555:80 $IMAGE_NAME:prod-latest
   only:
     - main
   dependencies:
