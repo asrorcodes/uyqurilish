@@ -22,9 +22,9 @@ export function EditableCombobox({
   value,
   options,
   onChange,
-  placeholder = "Tanlang...",
-  searchPlaceholder = "Qidirish...",
-  emptyMessage = "Natija topilmadi",
+  placeholder = "Танланг...",
+  searchPlaceholder = "Қидириш...",
+  emptyMessage = "Натижа топилмади",
   allowCustomValue = true,
   disabled = false,
   searchEnabled = true,
@@ -159,7 +159,7 @@ export function EditableCombobox({
                     className="w-full mt-2 text-blue-600"
                     onClick={handleAddCustom}
                   >
-                    + "{searchValue}" ni qo'shish
+                    + "{searchValue}" ни қўшиш
                   </Button>
                 )}
               </div>

@@ -33,11 +33,15 @@ export interface BuildingFileItem {
   size: number;
   mimeType: string;
   url: string;
+  other?: {
+    date?: string;
+    amount?: number;
+  };
 }
 
 /** GET /pto/buildings/:id response da files shu ko‘rinishda */
 export interface BuildingFileCategoryDto {
-  category: "CONTRACT" | "OTHER";
+  category: "CONTRACT" | "OTHER" | "F3";
   dto: {
     files: BuildingFileItem[];
     images: BuildingFileItem[];
@@ -50,6 +54,7 @@ export function getBuildingDocumentsByCategory(building: {
 }): {
   contractFiles: BuildingFileItem[];
   otherFiles: BuildingFileItem[];
+  f3Files: BuildingFileItem[];
   otherImages: BuildingFileItem[];
   allImages: BuildingFileItem[];
   allFiles: BuildingFileItem[];
@@ -57,12 +62,14 @@ export function getBuildingDocumentsByCategory(building: {
   const list = building?.files ?? [];
   const contract = list.find((x) => x.category === "CONTRACT")?.dto ?? { files: [], images: [] };
   const other = list.find((x) => x.category === "OTHER")?.dto ?? { files: [], images: [] };
+  const f3 = list.find((x) => x.category === "F3")?.dto ?? { files: [], images: [] };
   const contractFiles = [...contract.files, ...contract.images];
   const otherFiles = other.files;
+  const f3Files = f3.files;
   const otherImages = other.images;
   const allImages = [...contract.images, ...other.images];
-  const allFiles = [...contract.files, ...other.files];
-  return { contractFiles, otherFiles, otherImages, allImages, allFiles };
+  const allFiles = [...contract.files, ...other.files, ...f3.files];
+  return { contractFiles, otherFiles, f3Files, otherImages, allImages, allFiles };
 }
 
 /** Eski File type (backward compat) */

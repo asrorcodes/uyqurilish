@@ -21,12 +21,12 @@ export default function RouteErrorBoundary() {
       <div style={styles.container}>
         <div style={styles.card}>
           <div style={styles.icon}>⚠️</div>
-          <h1 style={styles.title}>Sahifa yuklanmadi</h1>
+          <h1 style={styles.title}>Саҳифа юкланмади</h1>
           <p style={styles.description}>
-            Yangi versiya chiqarilgan bo'lishi mumkin. Sahifani yangilang.
+            Янги версия чиқарилган бўлиши мумкин. Саҳифани янгиланг.
           </p>
           <button style={styles.btn} onClick={() => window.location.reload()}>
-            Yangilash
+            Янгилаш
           </button>
         </div>
       </div>
@@ -38,12 +38,12 @@ export default function RouteErrorBoundary() {
       <div style={styles.container}>
         <div style={styles.card}>
           <div style={styles.icon}>🔍</div>
-          <h1 style={styles.title}>404 — Sahifa topilmadi</h1>
+          <h1 style={styles.title}>404 — Саҳифа топилмади</h1>
           <p style={styles.description}>
-            Siz kirishga urinayotgan sahifa mavjud emas.
+            Сиз киришга уринаётган саҳифа мавжуд эмас.
           </p>
           <button style={styles.btn} onClick={() => navigate("/")}>
-            Bosh sahifaga qaytish
+            Бош саҳифага қайтиш
           </button>
         </div>
       </div>
@@ -54,12 +54,12 @@ export default function RouteErrorBoundary() {
     <div style={styles.container}>
       <div style={styles.card}>
         <div style={styles.icon}>❌</div>
-        <h1 style={styles.title}>Xatolik yuz berdi</h1>
+        <h1 style={styles.title}>Хатолик юз берди</h1>
         <p style={styles.description}>
-          {error instanceof Error ? error.message : "Noma'lum xatolik"}
+          {error instanceof Error ? error.message : "Номаълум хатолик"}
         </p>
         <button style={styles.btn} onClick={() => navigate("/")}>
-          Bosh sahifaga qaytish
+          Бош саҳифага қайтиш
         </button>
       </div>
     </div>

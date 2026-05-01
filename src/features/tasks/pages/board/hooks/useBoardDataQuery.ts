@@ -12,6 +12,12 @@ import type { WorkCategoryItem } from "@/types/categories";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { boardFilterKeys } from "./useBoardFilters";
 
+const BOARD_STALE_MS = 3 * 60 * 1000;
+const BOARD_GC_MS = 15 * 60 * 1000;
+const CATEGORIES_STALE_MS = 30 * 60 * 1000;
+const CATEGORIES_GC_MS = 60 * 60 * 1000;
+const MAX_INFINITE_PAGES = 8;
+
 // Query keys (WAREHOUSEMAN / FOREMAN uchun alohida cache - status mapping boshqacha)
 export const boardDataKeys = {
   all: ["boardData"] as const,
@@ -164,16 +170,22 @@ export const useBoardDataQuery = (
       return { data: res.data, total: res.total };
     },
     initialPageParam: 0,
+    maxPages: MAX_INFINITE_PAGES,
     getNextPageParam: (lastPage, allPages) => {
+      const n = lastPage.data.length;
+      if (n === 0) return undefined;
+      if (n < PAGE_SIZE) return undefined;
       const loaded = allPages.reduce((acc, p) => acc + p.data.length, 0);
-      if (lastPage.total !== undefined && loaded < lastPage.total) {
-        return allPages.length;
+      if (lastPage.total !== undefined && loaded >= lastPage.total) {
+        return undefined;
       }
-      if (lastPage.data.length === PAGE_SIZE) return allPages.length;
-      return undefined;
+      return allPages.length;
     },
-    staleTime: 2 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    staleTime: BOARD_STALE_MS,
+    gcTime: BOARD_GC_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
     /**
      * `keepPreviousData` qo‘ymaymiz: filtr o‘zgarganda eski natija ko‘rinib qolardi
      * (noto‘g‘ri obyekt / qidiruv), `isLoading` ham ko‘pincha false bo‘lardi.
@@ -221,19 +233,25 @@ export const useBoardDataQuery = (
       };
     },
     initialPageParam: 0,
+    maxPages: MAX_INFINITE_PAGES,
     getNextPageParam: (lastPage, allPages) => {
+      const n = lastPage.inProgress.length;
+      if (n === 0) return undefined;
+      if (n < PAGE_SIZE) return undefined;
       const loaded = allPages.reduce((s, p) => s + p.inProgress.length, 0);
       if (
         lastPage.inProgressTotal !== undefined &&
-        loaded < lastPage.inProgressTotal
+        loaded >= lastPage.inProgressTotal
       ) {
-        return allPages.length;
+        return undefined;
       }
-      if (lastPage.inProgress.length === PAGE_SIZE) return allPages.length;
-      return undefined;
+      return allPages.length;
     },
-    staleTime: 2 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    staleTime: BOARD_STALE_MS,
+    gcTime: BOARD_GC_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
   });
 
   /** Якунланди — alohida so‘rov */
@@ -291,19 +309,28 @@ export const useBoardDataQuery = (
       };
     },
     initialPageParam: 0,
+    maxPages: MAX_INFINITE_PAGES,
     getNextPageParam: (lastPage, allPages) => {
+      const n = lastPage.finished.length;
+      if (n === 0) return undefined;
       const loaded = allPages.reduce((s, p) => s + p.finished.length, 0);
       if (
         lastPage.finishedTotal !== undefined &&
-        loaded < lastPage.finishedTotal
+        loaded >= lastPage.finishedTotal
       ) {
-        return allPages.length;
+        return undefined;
       }
-      if (lastPage.finished.length === PAGE_SIZE) return allPages.length;
-      return undefined;
+      /** Bir sahifada ikkita GET (PENDING + COMPLETED) — maksimal elementlar soni */
+      const maxChunk =
+        isWarehouseman && !isForeman ? PAGE_SIZE : PAGE_SIZE * 2;
+      if (n < maxChunk) return undefined;
+      return allPages.length;
     },
-    staleTime: 2 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    staleTime: BOARD_STALE_MS,
+    gcTime: BOARD_GC_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
   });
 
   // Archived base query
@@ -317,8 +344,11 @@ export const useBoardDataQuery = (
       return data;
     },
     enabled: showArchived,
-    staleTime: 2 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+    staleTime: BOARD_STALE_MS,
+    gcTime: BOARD_GC_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
   });
 
   // Categories
@@ -328,7 +358,11 @@ export const useBoardDataQuery = (
       const res = await getAllWorkCategories();
       return res;
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: CATEGORIES_STALE_MS,
+    gcTime: CATEGORIES_GC_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: 1,
   });
 
   const hasFilters = useMemo(() => {
@@ -354,10 +388,11 @@ export const useBoardDataQuery = (
       return data;
     },
     enabled: showArchived && hasFilters,
-    staleTime: 30 * 1000,
-    gcTime: 5 * 60 * 1000,
+    staleTime: BOARD_STALE_MS,
+    gcTime: BOARD_GC_MS,
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    refetchOnReconnect: false,
+    retry: 1,
   });
 
   // Infinite scroll: barcha yuklangan sahifalarni birlashtirish
@@ -459,7 +494,6 @@ export const useBoardDataQuery = (
         createdInfiniteQuery.refetch(),
         inProgressInfiniteQuery.refetch(),
         finishedInfiniteQuery.refetch(),
-        categoriesQuery.refetch(),
         ...(showArchived ? [archivedBaseQuery.refetch()] : []),
         ...(showArchived && hasFilters ? [archivedQuery.refetch()] : []),
       ]);
@@ -469,7 +503,6 @@ export const useBoardDataQuery = (
       createdInfiniteQuery,
       inProgressInfiniteQuery,
       finishedInfiniteQuery,
-      categoriesQuery,
       showArchived,
       hasFilters,
       archivedBaseQuery,

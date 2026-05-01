@@ -95,7 +95,7 @@ const PaginationEllipsis = ({
     {...props}
   >
     <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">Ko'proq sahifalar</span>
+    <span className="sr-only">Кўпроқ саҳифалар</span>
   </span>
 )
 PaginationEllipsis.displayName = "PaginationEllipsis"

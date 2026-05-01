@@ -1,0 +1,1 @@
+import{u}from"./unitsApi-CabIMBUF.js";import{r as t}from"./react-vendor-CDyScOJz.js";const U=e=>{const[r,a]=t.useState([]),[n,o]=t.useState(!0),[c,i]=t.useState(null);return t.useEffect(()=>{(async()=>{try{const s=await u(1e3,e);a(s.data)}catch(s){i(s.message||"Хатолик юз берди")}finally{o(!1)}})()},[e]),{unit:r,loading:n,error:c}};export{U as u};

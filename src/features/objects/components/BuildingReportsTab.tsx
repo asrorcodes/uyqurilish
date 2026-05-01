@@ -1,8 +1,3 @@
-/**
- * Hisobotlar tab — obyekt bo‘yicha moliyaviy hisobot: jami kelishuv, kirim, qoldiq,
- * umumiy harajatlar jadvali va harajatlar taqsimoti (donut chart).
- */
-import { useMemo, useState, useEffect } from "react";
 import {
   PieChart,
   Pie,
@@ -10,219 +5,618 @@ import {
   ResponsiveContainer,
   Legend,
   Tooltip,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
 } from "recharts";
+import { useRef, useState, useMemo, useCallback, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
+import { FileDown, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import type { BuildingItem } from "../types/building";
-import { BuildingStatsHeader } from "./BuildingStatsHeader";
 import {
-  buildingAccountantGet,
-  type AccountantBuildingItem,
+  getBuildingReports,
+  type BuildingReportPayload,
 } from "../api/buildingApi";
+import { cn } from "@/lib/utils";
 
 export interface BuildingReportsTabProps {
   buildingId: number | null;
   building?: BuildingItem | null;
-  /** Moliyaviy summary (kelishuv, kirim, qoldiq) — kelajakda API dan */
-  summary?: {
-    jamiKelishuv: number;
-    kirim: number;
-    qoldiq: number;
-    jamiKelishuvPercent?: number;
-  };
-  /** Umumiy harajatlar ro‘yxati — kelajakda API dan */
-  expenses?: Array<{
-    name: string;
-    type: string;
-    summa: number;
-  }>;
 }
 
-export function BuildingReportsTab({
-  buildingId,
-  building,
-  expenses: propExpenses,
-}: BuildingReportsTabProps) {
-  const [balances, setBalances] = useState<AccountantBuildingItem[]>([]);
-  const [loading, setLoading] = useState(false);
+const CHART_PALETTE = [
+  "#3b82f6",
+  "#60a5fa",
+  "#93c5fd",
+  "#10b981",
+  "#f59e0b",
+  "#ef4444",
+  "#8b5cf6",
+  "#ec4899",
+  "#2563eb",
+  "#1d4ed8",
+];
 
-  useEffect(() => {
-    if (!buildingId) return;
-    setLoading(true);
-    buildingAccountantGet(buildingId)
-      .then((res) => {
-        setBalances(res.items || []);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [buildingId]);
+function formatSum(n: number) {
+  return n.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
+}
 
-  const expenses = useMemo(() => {
-    if (propExpenses) return propExpenses;
-    if (balances.length === 0 && loading) return [];
-    if (balances.length === 0) return [];
-    return balances.map((b) => ({
-      name: b.name || "Номаълум",
-      type: b.type || "—",
-      summa: b.amount || 0,
+function formatPercent(n: number) {
+  const rounded = Math.round(n * 100) / 100;
+  const s = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+  return `${s}%`;
+}
+
+function formatReportDate(iso?: string) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return "—";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return `${d}.${m}.${y}`;
+}
+
+function pieFromItems(
+  items: { name: string; amount: number }[],
+): { name: string; value: number; color: string }[] {
+  const positive = items.filter((i) => i.amount > 0);
+  if (positive.length === 0) return [];
+  return positive.map((item, index) => ({
+    name: item.name,
+    value: item.amount,
+    color: CHART_PALETTE[index % CHART_PALETTE.length],
+  }));
+}
+
+function truncateLabel(s: string, max = 14) {
+  if (s.length <= max) return s;
+  return `${s.slice(0, max - 1)}…`;
+}
+
+/** Ҳисоботдаги харажат тури номи бўйича ички саҳифага ўтиш */
+function expenseReportPathForItemName(name: string): string | undefined {
+  const n = name.trim();
+  const routes: Record<string, string> = {
+    Oyliklarga: "/accountants",
+    Obyomchilarga: "/chiefs",
+    Inventarlar: "/contractors",
+  };
+  return routes[n];
+}
+
+export function BuildingReportsTab({ buildingId }: BuildingReportsTabProps) {
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: ["buildingReports", buildingId],
+    queryFn: () => getBuildingReports(buildingId as number),
+    enabled: buildingId != null && buildingId > 0,
+    staleTime: 60 * 1000,
+  });
+
+  const financeRows = useMemo(() => {
+    if (!data) return [] as string[][];
+    const t = data.transaction;
+    return [
+      [
+        "1",
+        "Jami kelishuv",
+        formatPercent(t.totalAgreementPercent),
+        formatSum(t.totalAgreement),
+      ],
+      ["2", "Kirim", formatPercent(t.incomePercent), formatSum(t.income)],
+      ["3", "Qoldiq", formatPercent(t.restPercent), formatSum(t.rest)],
+    ];
+  }, [data]);
+
+  const incomeRows = useMemo(() => {
+    if (!data) return [] as string[][];
+    const items = data.income.items ?? [];
+    if (items.length === 0) return [];
+    return items.map((row, i) => [
+      String(i + 1),
+      row.name || "—",
+      row.type || "—",
+      formatSum(row.amount ?? 0),
+    ]);
+  }, [data]);
+
+  const expenseRows = useMemo(() => {
+    if (!data) return [] as string[][];
+    const items = data.expense.items ?? [];
+    if (items.length === 0) return [];
+    return items.map((row, i) => [
+      String(i + 1),
+      row.name || "—",
+      row.type || "—",
+      formatSum(row.amount ?? 0),
+    ]);
+  }, [data]);
+
+  const debtRows = useMemo(() => {
+    if (!data) return [] as string[][];
+    const items = data.loan.items ?? [];
+    if (items.length === 0) return [];
+    return items.map((row, i) => [
+      String(i + 1),
+      row.name || "—",
+      row.type || "—",
+      formatSum(row.amount ?? 0),
+    ]);
+  }, [data]);
+
+  const ptoRows = useMemo(() => {
+    if (!data) return [] as string[][];
+    const items = data.ptoF3.items ?? [];
+    if (items.length === 0) return [];
+    return items.map((row, i) => [
+      String(i + 1),
+      row.name || "—",
+      formatSum(row.other?.amount ?? 0),
+      formatReportDate(row.other?.date),
+    ]);
+  }, [data]);
+
+  const ptoTotalAmount = useMemo(() => {
+    if (!data) return 0;
+    return data.ptoF3.items.reduce(
+      (s, it) => s + (it.other?.amount ?? 0),
+      0,
+    );
+  }, [data]);
+
+  const counterpartyRows = useMemo(() => {
+    if (!data) return [] as string[][];
+    const rows = data.counterpartyReport ?? [];
+    if (rows.length === 0) return [];
+    return rows.map((c, i) => [
+      String(i + 1),
+      c.name || "—",
+      c.total != null ? formatSum(c.total) : "—",
+      c.made != null ? formatSum(c.made) : "—",
+      formatSum(c.loan ?? 0),
+    ]);
+  }, [data]);
+
+  const counterpartyFooter = useMemo(() => {
+    if (!data) return undefined as string[] | undefined;
+    const rows = data.counterpartyReport ?? [];
+    if (rows.length === 0) return undefined;
+    const sumTotal = rows.reduce((s, c) => s + (c.total ?? 0), 0);
+    const sumMade = rows.reduce((s, c) => s + (c.made ?? 0), 0);
+    const sumLoan = rows.reduce((s, c) => s + (c.loan ?? 0), 0);
+    return [
+      "",
+      "ЖАМИ",
+      formatSum(sumTotal),
+      formatSum(sumMade),
+      formatSum(sumLoan),
+    ];
+  }, [data]);
+
+  const expenseDistribution = useMemo(
+    () => (data ? pieFromItems(data.expense.items ?? []) : []),
+    [data],
+  );
+
+  const debtDistribution = useMemo(
+    () => (data ? pieFromItems(data.loan.items ?? []) : []),
+    [data],
+  );
+
+  const ptoDynamics = useMemo(() => {
+    if (!data) return [] as { name: string; value: number }[];
+    const map = new Map<string, number>();
+    for (const it of data.ptoF3.items ?? []) {
+      const key = it.other?.date?.slice(0, 10) || "—";
+      map.set(key, (map.get(key) ?? 0) + (it.other?.amount ?? 0));
+    }
+    const entries = [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+    return entries.map(([date, value]) => ({
+      name: formatReportDate(date === "—" ? undefined : date),
+      value,
     }));
-  }, [balances, loading, propExpenses]);
+  }, [data]);
 
-  const jamiHarajatlar = useMemo(
-    () => expenses.reduce((acc, e) => acc + e.summa, 0),
-    [expenses],
-  );
+  const contractorCompare = useMemo(() => {
+    if (!data) return [] as { name: string; paid: number; debt: number }[];
+    const rows = [...(data.counterpartyReport ?? [])].sort(
+      (a, b) => (b.loan ?? 0) + (b.made ?? 0) - ((a.loan ?? 0) + (a.made ?? 0)),
+    );
+    return rows.map((c) => ({
+      name: truncateLabel((c.name ?? "").trim() || "—", 18),
+      paid: c.made ?? 0,
+      debt: c.loan ?? 0,
+    }));
+  }, [data]);
 
-  const chartData = useMemo(
-    () =>
-      expenses.map((e, i) => ({
-        name: e.name,
-        value: e.summa,
-        color: EXPENSE_COLORS[i % EXPENSE_COLORS.length],
-      })),
-    [expenses],
-  );
+  const expenseTotal = data?.expense.total ?? 0;
+  const loanTotal = data?.loan.total ?? 0;
+  const objectTotalSpend = expenseTotal + loanTotal;
 
-  const formatSum = (n: number) =>
-    n.toLocaleString("en-US", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
+  const handleExportPdf = async () => {
+    if (!reportRef.current || isExporting) return;
+    setIsExporting(true);
+    try {
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+
+      const pdf = new jsPDF({
+        orientation: "p",
+        unit: "mm",
+        format: "a4",
+      });
+
+      const margin = 8;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const contentWidth = pageWidth - margin * 2;
+      const contentHeight = pageHeight - margin * 2;
+      const sourcePageHeightPx = Math.floor(
+        (contentHeight * canvas.width) / contentWidth,
+      );
+
+      let offsetY = 0;
+      let pageIndex = 0;
+
+      while (offsetY < canvas.height) {
+        const chunkHeight = Math.min(
+          sourcePageHeightPx,
+          canvas.height - offsetY,
+        );
+        const pageCanvas = document.createElement("canvas");
+        pageCanvas.width = canvas.width;
+        pageCanvas.height = chunkHeight;
+        const ctx = pageCanvas.getContext("2d");
+        if (!ctx) break;
+
+        ctx.drawImage(
+          canvas,
+          0,
+          offsetY,
+          canvas.width,
+          chunkHeight,
+          0,
+          0,
+          canvas.width,
+          chunkHeight,
+        );
+
+        const pageImg = pageCanvas.toDataURL("image/png");
+        const renderHeight = (chunkHeight * contentWidth) / canvas.width;
+
+        if (pageIndex > 0) pdf.addPage();
+        pdf.addImage(pageImg, "PNG", margin, margin, contentWidth, renderHeight);
+
+        offsetY += chunkHeight;
+        pageIndex += 1;
+      }
+
+      pdf.save(`building-report-${buildingId ?? "dashboard"}.pdf`);
+    } catch (e) {
+      console.error("PDF export failed:", e);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const showContent = buildingId != null && buildingId > 0;
+  const errorMessage =
+    isError && error instanceof Error ? error.message : "Юклашда хатолик";
 
   return (
-    <div className="space-y-6">
-      {building && (
-        <BuildingStatsHeader
-          building={building}
-          className="border-b border-gray-200 pb-1 mb-4"
-        />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold text-gray-900">Дашборд</h2>
+        <div className="flex items-center gap-2">
+          {showContent && (isFetching || isLoading) && (
+            <Loader2 className="size-4 animate-spin text-gray-400" aria-hidden />
+          )}
+          <Button
+            size="sm"
+            className="bg-[#635bff] hover:bg-[#5548e6] text-white"
+            type="button"
+            onClick={handleExportPdf}
+            disabled={isExporting || !showContent || isLoading}
+          >
+            <FileDown className="mr-1.5 size-4" />
+            {isExporting ? "PDF тайёрланмоқда..." : "PDF юклаб олиш"}
+          </Button>
+        </div>
+      </div>
+
+      {!showContent && (
+        <p className="text-sm text-gray-500">Объект танланмаган.</p>
       )}
 
-      {/* Moliyaviy summary jadvali
-      <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 bg-gray-50">
-              <th className="text-left py-3 px-4 font-semibold text-gray-700 w-12">
-                Nº
-              </th>
-              <th className="text-left py-3 px-4 font-semibold text-gray-700">
-                Номланиши
-              </th>
-              <th className="text-right py-3 px-4 font-semibold text-gray-700">
-                Бирлик
-              </th>
-              <th className="text-right py-3 px-4 font-semibold text-gray-700">
-                Сумма
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-b border-gray-100">
-              <td className="py-2 px-4 text-gray-600">1</td>
-              <td className="py-2 px-4 font-medium text-gray-900">
-                Жами Келишув
-              </td>
-              <td className="py-2 px-4 text-right text-gray-600">
-                {summary.jamiKelishuvPercent ?? 100}%
-              </td>
-              <td className="py-2 px-4 text-right font-medium">
-                {formatSum(summary.jamiKelishuv)}
-              </td>
-            </tr>
-            <tr className="border-b border-gray-100">
-              <td className="py-2 px-4 text-gray-600">2</td>
-              <td className="py-2 px-4 font-medium text-gray-900">Киrim</td>
-              <td className="py-2 px-4 text-right text-gray-600">%</td>
-              <td className="py-2 px-4 text-right font-medium text-green-600">
-                {formatSum(summary.kirim)}
-              </td>
-            </tr>
-            <tr>
-              <td className="py-2 px-4 text-gray-600">3</td>
-              <td className="py-2 px-4 font-medium text-gray-900">Қолдиқ</td>
-              <td className="py-2 px-4 text-right text-gray-600">%</td>
-              <td className="py-2 px-4 text-right font-medium text-red-600">
-                {formatSum(summary.qoldiq)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div> */}
+      {showContent && isLoading && (
+        <div className="flex items-center justify-center gap-2 py-16 text-gray-600">
+          <Loader2 className="size-8 animate-spin" />
+          <span>Ҳисобот юкланмоқда…</span>
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Umumiy harajatlar */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Умумий харажатлар</CardTitle>
+      {showContent && isError && (
+        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {errorMessage}
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-3"
+            type="button"
+            onClick={() => refetch()}
+          >
+            Қайта уриниш
+          </Button>
+        </div>
+      )}
+
+      {showContent && data && (
+        <ReportBody
+          reportRef={reportRef}
+          data={data}
+          financeRows={financeRows}
+          incomeRows={incomeRows}
+          expenseRows={expenseRows}
+          debtRows={debtRows}
+          ptoRows={ptoRows}
+          ptoTotalAmount={ptoTotalAmount}
+          counterpartyRows={counterpartyRows}
+          counterpartyFooter={counterpartyFooter}
+          expenseDistribution={expenseDistribution}
+          debtDistribution={debtDistribution}
+          ptoDynamics={ptoDynamics}
+          contractorCompare={contractorCompare}
+          expenseTotal={expenseTotal}
+          loanTotal={loanTotal}
+          objectTotalSpend={objectTotalSpend}
+        />
+      )}
+    </div>
+  );
+}
+
+function ReportBody({
+  reportRef,
+  data,
+  financeRows,
+  incomeRows,
+  expenseRows,
+  debtRows,
+  ptoRows,
+  ptoTotalAmount,
+  counterpartyRows,
+  counterpartyFooter,
+  expenseDistribution,
+  debtDistribution,
+  ptoDynamics,
+  contractorCompare,
+  expenseTotal,
+  loanTotal,
+  objectTotalSpend,
+}: {
+  reportRef: RefObject<HTMLDivElement | null>;
+  data: BuildingReportPayload;
+  financeRows: string[][];
+  incomeRows: string[][];
+  expenseRows: string[][];
+  debtRows: string[][];
+  ptoRows: string[][];
+  ptoTotalAmount: number;
+  counterpartyRows: string[][];
+  counterpartyFooter: string[] | undefined;
+  expenseDistribution: { name: string; value: number; color: string }[];
+  debtDistribution: { name: string; value: number; color: string }[];
+  ptoDynamics: { name: string; value: number }[];
+  contractorCompare: { name: string; paid: number; debt: number }[];
+  expenseTotal: number;
+  loanTotal: number;
+  objectTotalSpend: number;
+}) {
+  const navigate = useNavigate();
+
+  const incomeFooter =
+    (data.income.items?.length ?? 0) > 0
+      ? (["", "ЖАМИ", "", formatSum(data.income.total)] as string[])
+      : undefined;
+
+  const handleExpenseRowNavigate = useCallback(
+    (rowIndex: number) => {
+      const raw = data.expense.items?.[rowIndex]?.name ?? "";
+      const path = expenseReportPathForItemName(raw);
+      if (path) navigate(path);
+    },
+    [data.expense.items, navigate],
+  );
+
+  const isExpenseRowNavigable = useCallback(
+    (rowIndex: number) =>
+      !!expenseReportPathForItemName(
+        data.expense.items?.[rowIndex]?.name?.trim() ?? "",
+      ),
+    [data.expense.items],
+  );
+
+  return (
+    <div ref={reportRef} className="space-y-4 rounded-md bg-white p-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="border-[#e5dcb0] bg-[#fffdf0]">
+          <CardHeader className="border-b border-[#e5dcb0] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#695f2f]">
+              объект бўйича умумий кирим-чиқим ва фойда маълумоти
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50">
-                    <th className="text-left py-2 px-3 font-semibold text-gray-700 w-10">
-                      Nº
-                    </th>
-                    <th className="text-left py-2 px-3 font-semibold text-gray-700">
-                      Номланиши
-                    </th>
-                    <th className="text-left py-2 px-3 font-semibold text-gray-700">
-                      Тури
-                    </th>
-                    <th className="text-right py-2 px-3 font-semibold text-gray-700">
-                      Сумма
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {expenses.map((row, idx) => (
-                    <tr key={idx} className="border-b border-gray-100">
-                      <td className="py-2 px-3 text-gray-600">{idx + 1}</td>
-                      <td className="py-2 px-3 font-medium text-gray-900">
-                        {row.name}
-                      </td>
-                      <td className="py-2 px-3 text-gray-600">
-                        {row.type || "—"}
-                      </td>
-                      <td className="py-2 px-3 text-right font-medium">
-                        {formatSum(row.summa)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="border-t border-gray-200 px-3 py-2 bg-gray-50 flex justify-end">
-              <span className="font-semibold text-gray-900">
-                ЖАМИ: {formatSum(jamiHarajatlar)}
+            <SimpleTable
+              headers={["№", "Номланиши", "Бирлик", "Сумма"]}
+              rows={financeRows}
+              emptyText="Маълумот мавжуд эмас"
+              valueClassName="text-right font-semibold"
+            />
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#b8e4d8] bg-[#f4fffb]">
+          <CardHeader className="border-b border-[#b8e4d8] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#1d6f5a]">
+              Киримлар
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <SimpleTable
+              headers={["№", "Кимдан", "Пул тури", "Сумма"]}
+              rows={incomeRows}
+              footer={incomeFooter}
+              emptyText="Киримлар рўйхати бўш"
+              valueClassName="text-right font-semibold text-emerald-700"
+            />
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#c9d8ea] bg-[#f5f9ff]">
+          <CardHeader className="border-b border-[#c9d8ea] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#2f5684]">
+              Умумий қилинган харажатлар
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <SimpleTable
+              headers={["№", "Харажат тури номи", "Пул тури", "Сумма"]}
+              rows={expenseRows}
+              footer={["", "ЖАМИ", "", formatSum(expenseTotal)]}
+              emptyText="Харажатлар рўйхати бўш"
+              valueClassName="text-right font-semibold text-[#355b90]"
+              onRowClick={handleExpenseRowNavigate}
+              isRowInteractive={isExpenseRowNavigable}
+            />
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#ecc8cf] bg-[#fff6f8]">
+          <CardHeader className="border-b border-[#ecc8cf] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#8b3c4c]">
+              Қарздорлик
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <SimpleTable
+              headers={["№", "Харажат тури номи", "Пул тури", "Сумма"]}
+              rows={debtRows}
+              footer={["", "ЖАМИ", "", formatSum(loanTotal)]}
+              emptyText="Қарздорлик бўйича ёзувлар йўқ"
+              valueClassName="text-right font-semibold text-[#a43e52]"
+            />
+            <div className="flex items-center justify-between border-t border-[#ecc8cf] bg-[#fff1f4] px-3 py-2">
+              <span className="text-sm font-semibold text-[#5e2f38]">
+                Объект умумий харажати (харажат + қарз)
+              </span>
+              <span className="text-sm font-bold text-[#2f2f2f]">
+                {formatSum(objectTotalSpend)}
               </span>
             </div>
           </CardContent>
         </Card>
+      </div>
 
-        {/* Harajatlar taqsimoti — donut */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Харажатлар тақсимоти</CardTitle>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="border-[#b8e4d8] bg-[#f4fffb]">
+          <CardHeader className="border-b border-[#b8e4d8] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#1d6f5a]">
+              ПТО топширган объёмлари (F3)
+            </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-[280px]">
+          <CardContent className="p-0">
+            <SimpleTable
+              headers={[
+                "№",
+                "F3 форма ҳужжат",
+                "Суммаси",
+                "Топширилган сана",
+              ]}
+              rows={ptoRows}
+              footer={
+                ptoRows.length > 0
+                  ? ["", "Жами (суммалар)", formatSum(ptoTotalAmount), ""]
+                  : undefined
+              }
+              emptyText="F3 ҳужжатлари йўқ"
+              valueClassName="text-right font-semibold text-emerald-700"
+            />
+            <p className="border-t border-[#b8e4d8] px-3 py-1.5 text-xs text-gray-500">
+              Ҳужжатлар сони: {data.ptoF3.total}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#d6cdee] bg-[#faf8ff]">
+          <CardHeader className="border-b border-[#d6cdee] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#5f4a96]">
+              Контрагентлар бўйича ҳисоботлар
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <SimpleTable
+              headers={[
+                "№",
+                "Контрагент номи",
+                "Жами сумма",
+                "Берилган",
+                "Қарздорлик",
+              ]}
+              rows={counterpartyRows}
+              footer={counterpartyFooter}
+              emptyText="Контрагентлар ҳисоботи бўш"
+              valueClassName="text-right font-semibold"
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="border-[#c9d8ea] bg-[#f5f9ff]">
+          <CardHeader className="border-b border-[#c9d8ea] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#2f5684]">
+              Харажатлар тақсимоти
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="h-[260px] p-2">
+            {expenseDistribution.length === 0 ? (
+              <EmptyChart />
+            ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={chartData}
+                    data={expenseDistribution}
                     cx="50%"
                     cy="50%"
-                    innerRadius={60}
+                    innerRadius={0}
                     outerRadius={90}
-                    paddingAngle={2}
                     dataKey="value"
                     nameKey="name"
-                    label={({ name, percent }) =>
-                      `${name} ${((percent as number) * 100).toFixed(1)}%`
+                    label={({ percent }) =>
+                      `${Math.round(Number(percent || 0) * 100)}%`
                     }
                   >
-                    {chartData.map((entry, index) => (
+                    {expenseDistribution.map((entry, index) => (
                       <Cell key={index} fill={entry.color} />
                     ))}
                   </Pie>
@@ -230,23 +624,240 @@ export function BuildingReportsTab({
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
-            </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#ecc8cf] bg-[#fff6f8]">
+          <CardHeader className="border-b border-[#ecc8cf] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#8b3c4c]">
+              Қарздорлик тақсимоти
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="h-[260px] p-2">
+            {debtDistribution.length === 0 ? (
+              <EmptyChart />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={debtDistribution}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={0}
+                    outerRadius={90}
+                    dataKey="value"
+                    nameKey="name"
+                    label={({ percent }) =>
+                      `${Math.round(Number(percent || 0) * 100)}%`
+                    }
+                  >
+                    {debtDistribution.map((entry, index) => (
+                      <Cell key={index} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(v: number) => formatSum(v)} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {buildingId == null && (
-        <p className="text-sm text-gray-500">Объект танланмаган.</p>
-      )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="border-[#b8e4d8] bg-[#f4fffb]">
+          <CardHeader className="border-b border-[#b8e4d8] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#1d6f5a]">
+              ПТО топширилган динамика
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="h-[260px] p-2">
+            {ptoDynamics.length === 0 ? (
+              <EmptyChart />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={ptoDynamics}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis
+                    tickFormatter={(v) =>
+                      `${Math.round(Number(v) / 1_000_000)}M`
+                    }
+                  />
+                  <Tooltip formatter={(v: number) => formatSum(v)} />
+                  <Bar
+                    dataKey="value"
+                    fill="#10b981"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#d6cdee] bg-[#faf8ff]">
+          <CardHeader className="border-b border-[#d6cdee] py-2">
+            <CardTitle className="text-center text-sm font-semibold text-[#5f4a96]">
+              Контрагентлар: берилган ва қарздорлик
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="h-[260px] p-2">
+            {contractorCompare.length === 0 ? (
+              <EmptyChart />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={contractorCompare} margin={{ bottom: 8, left: 4, right: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="name"
+                    angle={-38}
+                    textAnchor="end"
+                    height={72}
+                    interval={0}
+                    tick={{ fontSize: 10 }}
+                  />
+                  <YAxis
+                    tickFormatter={(v) =>
+                      `${Math.round(Number(v) / 1_000_000)}M`
+                    }
+                  />
+                  <Tooltip formatter={(v: number) => formatSum(v)} />
+                  <Legend />
+                  <Bar
+                    dataKey="paid"
+                    fill="#23b58a"
+                    name="Берилган"
+                    radius={[4, 4, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="debt"
+                    fill="#ef5a5a"
+                    name="Қарздорлик"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
 
-const EXPENSE_COLORS = [
-  "#3B82F6", // Oyliklarga
-  "#22C55E", // Obyomchilarga
-  "#F97316", // Hisob raqam + Soliq
-  "#EF4444", // Naqtlashtirish
-  "#A855F7", // Boshqa xarajatlar
-  "#06B6D4", // Inventarlar
-];
+function EmptyChart() {
+  return (
+    <div className="flex h-full items-center justify-center text-sm text-gray-500">
+      График учун маълумот етарли эмас
+    </div>
+  );
+}
+
+function SimpleTable({
+  headers,
+  rows,
+  footer,
+  valueClassName,
+  emptyText,
+  onRowClick,
+  isRowInteractive,
+}: {
+  headers: string[];
+  rows: string[][];
+  footer?: string[];
+  valueClassName?: string;
+  /** Бўш рўйхатда кўрсатилади. */
+  emptyText?: string;
+  onRowClick?: (rowIndex: number) => void;
+  isRowInteractive?: (rowIndex: number) => boolean;
+}) {
+  const showEmptyPlaceholder = rows.length === 0 && emptyText;
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b bg-black/[0.03]">
+            {headers.map((header) => (
+              <th
+                key={header}
+                className="whitespace-nowrap px-3 py-2 text-left text-[13px] font-semibold text-gray-700"
+              >
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {showEmptyPlaceholder ? (
+            <tr>
+              <td
+                colSpan={headers.length}
+                className="px-3 py-8 text-center text-[13px] text-gray-500"
+              >
+                {emptyText}
+              </td>
+            </tr>
+          ) : (
+            rows.map((row, idx) => {
+              const interactive =
+                !!onRowClick && (isRowInteractive?.(idx) ?? false);
+              return (
+                <tr
+                  key={`row-${idx}`}
+                  className={cn(
+                    "border-b last:border-b-0",
+                    interactive &&
+                      "cursor-pointer hover:bg-blue-50/70 transition-colors",
+                  )}
+                  onClick={
+                    interactive ? () => onRowClick?.(idx) : undefined
+                  }
+                  onKeyDown={
+                    interactive
+                      ? (e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onRowClick?.(idx);
+                          }
+                        }
+                      : undefined
+                  }
+                  tabIndex={interactive ? 0 : undefined}
+                  role={interactive ? "button" : undefined}
+                >
+                  {row.map((cell, cellIdx) => (
+                    <td
+                      key={`${idx}-${cellIdx}`}
+                      className={`px-3 py-2 text-[13px] ${
+                        cellIdx === row.length - 1
+                          ? (valueClassName ?? "text-right font-semibold")
+                          : ""
+                      }`}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })
+          )}
+          {footer && (
+            <tr className="bg-black/[0.03] font-semibold">
+              {footer.map((cell, idx) => (
+                <td
+                  key={`footer-${idx}`}
+                  className={`px-3 py-2 text-[13px] ${idx >= 2 ? "text-right" : ""}`}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}

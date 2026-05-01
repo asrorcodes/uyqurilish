@@ -1,0 +1,1 @@
+import{r as o}from"./react-vendor-CDyScOJz.js";import{j as a,a6 as t}from"./index-DMf__BP6.js";const i=()=>{var e;const s=a(n=>n.user);return{data:o.useMemo(()=>t().data,[(e=s==null?void 0:s.username)!=null?e:""]),isLoading:!1,error:null}},c=()=>{var r;const s=a(e=>e.user);return o.useMemo(()=>t().data,[(r=s==null?void 0:s.username)!=null?r:""])};export{c as a,i as u};

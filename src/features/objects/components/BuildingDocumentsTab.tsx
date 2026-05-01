@@ -12,6 +12,7 @@ import {
   Eye,
   FileDown,
   Trash2,
+  UploadCloud,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/toast";
@@ -28,6 +29,7 @@ import {
   deleteFile,
 } from "../api/buildingApi";
 import type { BuildingFileCategory } from "../api/buildingApi";
+import { api } from "@/shared/lib/axios";
 
 const API_BASE =
   import.meta.env.VITE_API_URL || "http://84.247.139.7:8081/api/v1";
@@ -63,18 +65,290 @@ export interface DocumentItem {
   filePath?: string;
   mimeType?: string;
   size?: number;
+  other?: {
+    date?: string;
+    amount?: number;
+  };
 }
 
 export interface BuildingDocumentsTabProps {
   buildingId: number | null;
   contractFiles?: DocumentItem[];
   files?: DocumentItem[];
+  f3Files?: DocumentItem[];
   images?: DocumentItem[];
   /** Yuklashdan keyin obyektni qayta yuklash (building refetch) */
   onUploadSuccess?: () => void;
 }
 
 type SectionKey = "contract" | "files" | "images";
+
+function F3FormaPanel({
+  buildingId,
+  items,
+  onUploadSuccess,
+}: {
+  buildingId: number | null;
+  items: DocumentItem[];
+  onUploadSuccess?: () => void;
+}) {
+  type F3UploadItem = {
+    name: string;
+    url: string;
+    filePath: string;
+    mimeType: string;
+    size: number;
+    other?: {
+      date?: string;
+      amount?: number;
+    };
+  };
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [justUploaded, setJustUploaded] = useState<DocumentItem[]>([]);
+  const [amount, setAmount] = useState<string>("");
+  const [date, setDate] = useState<string>("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const toast = useAppToast();
+
+  useEffect(() => {
+    setJustUploaded([]);
+  }, [items]);
+
+  const displayItems = [...items, ...justUploaded];
+
+  const handleUpload = async () => {
+    if (!selectedFiles.length || !buildingId) {
+      toast.error("Хатолик", "Юклаш учун камида 1 та файл танланг");
+      return;
+    }
+    const fileList = selectedFiles;
+    const parsedAmount = Number(amount);
+    if (!amount || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+      toast.error("Хатолик", "Миқдор (amount) ни тўғри киритинг");
+      return;
+    }
+    if (!date) {
+      toast.error("Хатолик", "Сана (date) ни киритинг");
+      return;
+    }
+    const MAX_SIZE = 1 * 1024 * 1024;
+    const oversized = fileList.filter((f) => f.size > MAX_SIZE);
+
+    if (oversized.length > 0) {
+      toast.error(
+        "Хатолик",
+        `Файл ҳажми 1 МБ дан ошмаслиги керак: ${oversized.map((f) => f.name).join(", ")}`,
+      );
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      fileList.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      const res = await api.post<{ data: F3UploadItem | F3UploadItem[] }>(
+        "/pto/buildings/files/f3",
+        formData,
+        {
+          params: { id: buildingId, amount: parsedAmount, date },
+          headers: { "Content-Type": "multipart/form-data" },
+        },
+      );
+      const added = normalizeUploadResponse(res.data).map((f) => ({
+        name: f.name,
+        url: f.url,
+        filePath: f.filePath,
+        mimeType: f.mimeType,
+        size: f.size,
+        other:
+          "other" in (f as object)
+            ? (
+                f as {
+                  other?: {
+                    date?: string;
+                    amount?: number;
+                  };
+                }
+              ).other
+            : undefined,
+      }));
+      setJustUploaded((prev) => [...prev, ...added]);
+      onUploadSuccess?.();
+      if (inputRef.current) inputRef.current.value = "";
+      setSelectedFiles([]);
+      setAmount("");
+      setDate("");
+      setUploadModalOpen(false);
+    } catch (err) {
+      console.error("Upload error:", err);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm">
+      <div className="flex items-start justify-between gap-3   px-5 py-4">
+        <div>
+          <h3 className="text-2xl font-bold tracking-tight">F3 Forma</h3>
+          <p className="mt-1 text-sm ">
+            Qabul qilingan F3 hujjatlar ro&apos;yxati (sana bo&apos;yicha tartiblangan)
+          </p>
+        </div>
+        <div className="shrink-0">
+          <button
+            type="button"
+            disabled={buildingId == null}
+            onClick={() => setUploadModalOpen(true)}
+            className={
+              buildingId == null
+                ? "inline-flex items-center gap-2 rounded-lg bg-[#9fa2ff] px-3.5 py-2 text-sm font-medium text-white cursor-not-allowed"
+                : "inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#635bff] px-3.5 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#5548e6]"
+            }
+          >
+            <UploadCloud className="size-4" />
+            Hujjat yuklash
+          </button>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="">
+            <tr className=" ">
+              <th className="w-16 px-4 py-3 text-left font-semibold">№</th>
+              <th className="px-4 py-3 text-left font-semibold">Hujjat</th>
+              <th className="w-52 px-4 py-3 text-left font-semibold">Qabul summasi (UZS)</th>
+              <th className="w-40 px-4 py-3 text-left font-semibold">Qabul sanasi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {displayItems.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-4 py-14 text-center">
+                  <div className="mx-auto flex max-w-sm flex-col items-center gap-2 ">
+                    <FileText className="size-8 " />
+                    <p className="text-sm">
+                      Hozircha hujjatlar yo&apos;q. &quot;Hujjat yuklash&quot; tugmasini bosing.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              displayItems.map((item, idx) => (
+                <tr
+                  key={`${item.url}-${idx}`}
+                  className="border-b border-gray-100 transition-colors odd:bg-white even:bg-gray-50/40 hover:bg-blue-50/40 last:border-0"
+                >
+                  <td className="px-4 py-3 text-gray-700">{idx + 1}</td>
+                  <td className="px-4 py-3">
+                    <a
+                      href={getViewUrl(item.url)}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="text-[#635bff] hover:underline"
+                    >
+                      {item.name}
+                    </a>
+                  </td>
+                  <td className="px-4 py-3 text-gray-700">
+                    {item.other?.amount != null
+                      ? Number(item.other.amount).toLocaleString("ru-RU")
+                      : "-"}
+                  </td>
+                  <td className="px-4 py-3 text-gray-700">{item.other?.date || "-"}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Dialog
+        open={uploadModalOpen}
+        onOpenChange={(open) => {
+          if (!uploading) setUploadModalOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>F3 hujjat yuklash</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-gray-700">Qabul summasi</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="h-10 w-full rounded-md border border-gray-300 px-3 text-sm outline-none focus:border-[#635bff]"
+                placeholder="Masalan: 1250000"
+                disabled={uploading}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-gray-700">Qabul sanasi</label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="h-10 w-full rounded-md border border-gray-300 px-3 text-sm outline-none focus:border-[#635bff]"
+                disabled={uploading}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-gray-700">Fayl(lar)</label>
+            <input
+              ref={inputRef}
+              type="file"
+              multiple
+              accept=".pdf, .doc, .docx, .xls, .xlsx"
+              onChange={(e) => setSelectedFiles(Array.from(e.target.files ?? []))}
+              className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-[#635bff] hover:file:bg-blue-100"
+              disabled={uploading}
+            />
+            </div>
+            {selectedFiles.length > 0 && (
+              <p className="text-xs text-gray-500">{selectedFiles.length} ta fayl tanlandi</p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setUploadModalOpen(false)}
+                disabled={uploading}
+              >
+                Bekor qilish
+              </Button>
+              <Button
+                type="button"
+                className="bg-[#635bff] hover:bg-[#5548e6] text-white"
+                onClick={handleUpload}
+                disabled={uploading}
+              >
+                {uploading ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    Yuklanmoqda...
+                  </>
+                ) : (
+                  "Yuborish"
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
 
 function DocumentSectionBlock({
   title,
@@ -180,10 +454,19 @@ function DocumentSectionBlock({
         prev.filter((f) => f.filePath !== fileToDelete.filePath),
       );
       onUploadSuccess?.();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response
+          ?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response!.data!
+              .message!
+          : "Файлни ўчиришда хатолик";
       toast.error(
         "Хатолик",
-        error?.response?.data?.message || "Файлни ўчиришда хатолик",
+        message,
       );
     }
   };
@@ -375,11 +658,18 @@ export function BuildingDocumentsTab({
   buildingId,
   contractFiles = [],
   files = [],
+  f3Files = [],
   images = [],
   onUploadSuccess,
 }: BuildingDocumentsTabProps) {
   return (
     <div className="space-y-6">
+      <F3FormaPanel
+        buildingId={buildingId}
+        items={f3Files}
+        onUploadSuccess={onUploadSuccess}
+      />
+
       <DocumentSectionBlock
         title="Шартнома"
         icon={FileText}

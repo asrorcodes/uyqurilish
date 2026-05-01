@@ -37,7 +37,7 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
   const ignoreNextCardClickRef = useRef(false);
   const total = item.finance?.total ?? 0;
   const made = item.finance?.made ?? 0;
-  const moneyType = item.finance?.moneyType ?? '';
+  const moneyType = item.finance?.moneyType ?? "";
   const dateStr = formatDate(item.date);
   const madeDateStr = item.madeDate ? formatDate(item.madeDate) : null;
   const markIgnoreNextCardClick = useCallback(() => {
@@ -77,66 +77,68 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
   );
 
   return (
-    <div
-      draggable
-      onDragStart={handleDragStart}
-      onClick={handleCardClick}
-      className="bg-white rounded-xl px-2 py-1 shadow-[0px_2px_4px_rgba(0,0,0,0.05)] hover:shadow-[0px_4px_12px_rgba(0,0,0,0.08)] transition-shadow cursor-pointer select-none border border-gray-100"
-    >
-      {/* Yuqori qator: avatar + ism | sana + arxiv */}
-      {/* <div className="flex items-start gap-3 mb-3"> */}
+    <>
+      <div
+        draggable
+        onDragStart={handleDragStart}
+        onClick={handleCardClick}
+        className="bg-white rounded-xl px-2 py-1 shadow-[0px_2px_4px_rgba(0,0,0,0.05)] hover:shadow-[0px_4px_12px_rgba(0,0,0,0.08)] transition-shadow cursor-pointer select-none border border-gray-100"
+      >
+        {/* Yuqori qator: avatar + ism | sana + arxiv */}
+        {/* <div className="flex items-start gap-3 mb-3"> */}
 
-      <div className="w-full flex items-center justify-between ">
-        <div className=" text-gray-900 text-[15px]">
-              <TruncatedTextWithTooltip
-            text={item.userName}
-            className="font-semibold text-gray-900 text-sm leading-tight block"
-          />
-        </div>
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-            <span>{dateStr}</span>
-            {madeDateStr && (
-              <>
-                <span className="text-gray-400">–</span>
-                <span>{madeDateStr}</span>
-              </>
-            )}
+        <div className="w-full flex items-center justify-between ">
+          <div className=" text-gray-900 text-[15px]">
+            <TruncatedTextWithTooltip
+              text={item.userName}
+              className="font-semibold text-gray-900 text-sm leading-tight block"
+            />
           </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setArchiveModalOpen(true);
-            }}
-            className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-            aria-label="Архив"
-          >
-            {item.status !== "ARCHIVED" && <Archive className="size-3.5" />}
-          </button>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs text-gray-600">
+              <span>{dateStr}</span>
+              {madeDateStr && (
+                <>
+                  <span className="text-gray-400">–</span>
+                  <span>{madeDateStr}</span>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setArchiveModalOpen(true);
+              }}
+              className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+              aria-label="Архив"
+            >
+              {item.status !== "ARCHIVED" && <Archive className="size-3.5" />}
+            </button>
+          </div>
         </div>
-      </div>
-      {/* </div> */}
+        {/* </div> */}
 
-      {/* Pastki qator: Сўралди va Берилди */}
-      <div className="flex items-baseline justify-between gap-4 pt-2 border-t border-gray-100">
-        <div className="text-sm text-gray-800">
-          <span className="text-gray-600">Сўралди: </span>
-          <span className="font-medium text-gray-900">
-            {formatCurrencyMln(total, moneyType)}
-          </span>
-        </div>
-        <div className="text-sm">
-          <span className="text-gray-600">Берилди: </span>
-          <span
-            className={
-              made > 0
-                ? "font-semibold text-green-600"
-                : "font-medium text-gray-900"
-            }
-          >
-            {formatCurrencyMln(made, moneyType)}
-          </span>
+        {/* Pastki qator: Сўралди va Берилди */}
+        <div className="flex items-baseline justify-between gap-4 pt-2 border-t border-gray-100">
+          <div className="text-sm text-gray-800">
+            <span className="text-gray-600">Сўралди: </span>
+            <span className="font-medium text-gray-900">
+              {formatCurrencyMln(total, moneyType)}
+            </span>
+          </div>
+          <div className="text-sm">
+            <span className="text-gray-600">Берилди: </span>
+            <span
+              className={
+                made > 0
+                  ? "font-semibold text-green-600"
+                  : "font-medium text-gray-900"
+              }
+            >
+              {formatCurrencyMln(made, moneyType)}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -186,8 +188,8 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
         }
         confirmText="Тасдиқлаш"
         cancelText="Бекор қилиш"
-        variant="default"
+        variant="primary"
       />
-    </div>
+    </>
   );
 });

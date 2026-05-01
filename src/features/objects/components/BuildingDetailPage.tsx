@@ -596,8 +596,7 @@ const BuildingDetailPage = () => {
                 </>
               )}
             </div>
-            {!isAccountant &&
-              ((isPTO && activePtoTab === "sections") || !isPTO) && (
+            {!isAccountant && activePtoTab === "sections" && (
                 <Button
                   onClick={handleAddSection}
                   className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
@@ -707,6 +706,30 @@ const BuildingDetailPage = () => {
                   size: f.size,
                 }),
               )}
+              f3Files={
+                (
+                  building.files?.find(
+                    (entry) => String(entry.category) === "F3",
+                  )?.dto.files ?? []
+                ).map((f) => ({
+                  name: f.name,
+                  url: f.url,
+                  filePath: f.filePath,
+                  mimeType: f.mimeType,
+                  size: f.size,
+                  other:
+                    "other" in (f as object)
+                      ? (
+                          f as {
+                            other?: {
+                              date?: string;
+                              amount?: number;
+                            };
+                          }
+                        ).other
+                      : undefined,
+                }))
+              }
               images={getBuildingDocumentsByCategory(building).otherImages.map(
                 (f) => ({
                   name: f.name,

@@ -16,9 +16,7 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useInventoryHistoryColumns } from "../hooks/useInventoryHistoryColumns";
 import { InventoryHistoryImportExcelDialog } from "./InventoryHistoryImportExcelDialog";
-import {
-  inventoryHistoryExportExcel,
-} from "../api/inventoryHistoryApi";
+import { inventoryHistoryExportExcel } from "../api/inventoryHistoryApi";
 import type { InventoryHistoryItem } from "../types/index";
 
 const fmt = (v: number | null | undefined) => {
@@ -66,15 +64,8 @@ const InventoryHistoryPage = () => {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
-  const {
-    items,
-    loading,
-    loadingMore,
-    hasMore,
-    error,
-    observerRef,
-    refetch,
-  } = useInventoryHistoryData(filters, sorts);
+  const { items, loading, loadingMore, hasMore, error, observerRef, refetch } =
+    useInventoryHistoryData(filters, sorts);
 
   const tableConfig = useMemo((): DataTableConfig<InventoryHistoryItem> => {
     const cols: DataTableColumn<InventoryHistoryItem>[] = [
@@ -327,6 +318,7 @@ const InventoryHistoryPage = () => {
               columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
+              stickyHeader
             />
 
             {hasMore && (

@@ -1,4 +1,4 @@
-import { memo, useRef, useEffect } from 'react';
+import { memo, useRef, useEffect } from "react";
 import {
   Table,
   TableBody,
@@ -6,10 +6,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { useMoneyRequisitionsTableInfinite } from '../hooks/useMoneyRequisitionsTableInfinite';
-import type { MoneyRequisitionItem, MoneyRequisitionStatus, MoneyBoardFiltersType } from '../types';
-import { formatCurrencyMln } from '../utils/format';
+} from "@/components/ui/table";
+import { useMoneyRequisitionsTableInfinite } from "../hooks/useMoneyRequisitionsTableInfinite";
+import type {
+  MoneyRequisitionItem,
+  MoneyRequisitionStatus,
+  MoneyBoardFiltersType,
+} from "../types";
+import { formatCurrencyMln } from "../utils/format";
 
 /**
  * MoneyRequisitionsTable – пул сўровларининг жуфтланган (инфинит скролл) жадвали.
@@ -23,29 +27,28 @@ import { formatCurrencyMln } from '../utils/format';
  * - infinite scroll учун `observerRef` ва `scrollRootRef`;
  * - статус badge'лари ва суммани форматлаш.
  */
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from "lucide-react";
 
 const formatDate = (iso: string | null | undefined) => {
-  if (!iso) return '-';
+  if (!iso) return "-";
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return '-';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  if (isNaN(d.getTime())) return "-";
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
 };
 
-
 const STATUS_LABELS: Record<MoneyRequisitionStatus, string> = {
-  PENDING: 'Кутилмоқда',
-  ACCEPTED: 'Тасдиқланди',
-  ARCHIVED: 'Архивланди',
+  PENDING: "Кутилмоқда",
+  ACCEPTED: "Тасдиқланди",
+  ARCHIVED: "Архивланди",
 };
 
 const STATUS_BADGE: Record<string, { color: string; bg: string }> = {
-  PENDING: { color: 'text-amber-700', bg: 'bg-amber-50' },
-  ACCEPTED: { color: 'text-green-700', bg: 'bg-green-50' },
-  ARCHIVED: { color: 'text-gray-700', bg: 'bg-gray-100' },
+  PENDING: { color: "text-amber-700", bg: "bg-amber-50" },
+  ACCEPTED: { color: "text-green-700", bg: "bg-green-50" },
+  ARCHIVED: { color: "text-gray-700", bg: "bg-gray-100" },
 };
 
 interface MoneyRequisitionsTableProps {
@@ -62,7 +65,7 @@ export const MoneyRequisitionsTable = memo(function MoneyRequisitionsTable({
   onRowClick,
   action,
 }: MoneyRequisitionsTableProps) {
-  const statusFilter = filters.statusFilter ?? 'all';
+  const statusFilter = filters.statusFilter ?? "all";
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const {
@@ -91,8 +94,9 @@ export const MoneyRequisitionsTable = memo(function MoneyRequisitionsTable({
         {action != null ? <div className="shrink-0">{action}</div> : null}
         {totalCount > 0 && (
           <div className="text-sm text-gray-600">
-            Кўрсатилмоқда: <span className="font-semibold text-gray-900">{data.length}</span>{' '}
-            / <span className="font-semibold text-gray-900">{totalCount}</span>
+            Кўрсатилмоқда:{" "}
+            <span className="font-semibold text-gray-900">{data.length}</span> /{" "}
+            <span className="font-semibold text-gray-900">{totalCount}</span>
           </div>
         )}
       </div>
@@ -115,24 +119,43 @@ export const MoneyRequisitionsTable = memo(function MoneyRequisitionsTable({
           </div>
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b border-gray-200 bg-gray-50/80 hover:bg-gray-50/80">
-                  <TableHead className="w-12 h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4">#</TableHead>
-                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4">Сўралган сана</TableHead>
-                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4">Берилган сана</TableHead>
-                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4">Статус</TableHead>
-                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4">Фойдаланувчи</TableHead>
-                  <TableHead className="h-11 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4">Сўралди</TableHead>
-                  <TableHead className="h-11 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4">Берилди</TableHead>
-                  <TableHead className="h-11 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 min-w-[100px]">Қолди</TableHead>
-                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 min-w-[120px]">Изоҳ</TableHead>
+            <Table noWrapper>
+              <TableHeader className="sticky top-0 z-10">
+                <TableRow className="border-b border-gray-200 bg-gray-50 hover:bg-gray-50">
+                  <TableHead className="w-12 h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 bg-gray-50">
+                    #
+                  </TableHead>
+                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 bg-gray-50">
+                    Сўралган сана
+                  </TableHead>
+                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 bg-gray-50">
+                    Берилган сана
+                  </TableHead>
+                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 bg-gray-50">
+                    Статус
+                  </TableHead>
+                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 bg-gray-50">
+                    Фойдаланувчи
+                  </TableHead>
+                  <TableHead className="h-11 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 bg-gray-50">
+                    Сўралди
+                  </TableHead>
+                  <TableHead className="h-11 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 bg-gray-50">
+                    Берилди
+                  </TableHead>
+                  <TableHead className="h-11 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 min-w-[100px] bg-gray-50">
+                    Қолди
+                  </TableHead>
+                  <TableHead className="h-11 text-xs font-semibold text-gray-600 uppercase tracking-wider pl-4 min-w-[120px] bg-gray-50">
+                    Изоҳ
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.map((row, idx) => {
                   const rest = row.finance?.rest ?? 0;
-                  const config = STATUS_BADGE[row.status] ?? STATUS_BADGE.PENDING;
+                  const config =
+                    STATUS_BADGE[row.status] ?? STATUS_BADGE.PENDING;
                   return (
                     <TableRow
                       key={row.id}
@@ -142,27 +165,48 @@ export const MoneyRequisitionsTable = memo(function MoneyRequisitionsTable({
                       <TableCell className="font-medium text-gray-600 text-sm py-3 pl-4">
                         {idx + 1}
                       </TableCell>
-                      <TableCell className="text-sm text-gray-800 py-3 pl-4">{formatDate(row.date)}</TableCell>
-                      <TableCell className="text-sm text-gray-800 py-3 pl-4">{formatDate(row.madeDate)}</TableCell>
+                      <TableCell className="text-sm text-gray-800 py-3 pl-4">
+                        {formatDate(row.date)}
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-800 py-3 pl-4">
+                        {formatDate(row.madeDate)}
+                      </TableCell>
                       <TableCell className="py-3 pl-4">
-                        <span className={`inline-flex px-2.5 py-1 rounded-md text-xs font-medium ${config.color} ${config.bg}`}>
+                        <span
+                          className={`inline-flex px-2.5 py-1 rounded-md text-xs font-medium ${config.color} ${config.bg}`}
+                        >
                           {STATUS_LABELS[row.status] ?? row.status}
                         </span>
                       </TableCell>
-                      <TableCell className="font-medium text-gray-900 text-sm py-3 pl-4">{row.userName}</TableCell>
+                      <TableCell className="font-medium text-gray-900 text-sm py-3 pl-4">
+                        {row.userName}
+                      </TableCell>
                       <TableCell className="text-right text-sm text-gray-800 py-3 pl-4">
-                        {formatCurrencyMln(row.finance?.total ?? 0, row.finance?.moneyType ?? '')}
+                        {formatCurrencyMln(
+                          row.finance?.total ?? 0,
+                          row.finance?.moneyType ?? "",
+                        )}
                       </TableCell>
                       <TableCell className="text-right text-sm py-3 pl-4">
-                        <span className={`font-medium ${row.finance?.made ? 'text-green-600' : 'text-gray-800'}`}>
-                          {formatCurrencyMln(row.finance?.made ?? 0, row.finance?.moneyType ?? '')}
+                        <span
+                          className={`font-medium ${row.finance?.made ? "text-green-600" : "text-gray-800"}`}
+                        >
+                          {formatCurrencyMln(
+                            row.finance?.made ?? 0,
+                            row.finance?.moneyType ?? "",
+                          )}
                         </span>
                       </TableCell>
-                      <TableCell className={`text-right text-sm font-medium py-3 pl-4 ${rest > 0 ? 'text-green-600' : rest < 0 ? 'text-red-600' : 'text-gray-800'}`}>
-                        {formatCurrencyMln(rest, row.finance?.moneyType ?? '')}
+                      <TableCell
+                        className={`text-right text-sm font-medium py-3 pl-4 ${rest > 0 ? "text-green-600" : rest < 0 ? "text-red-600" : "text-gray-800"}`}
+                      >
+                        {formatCurrencyMln(rest, row.finance?.moneyType ?? "")}
                       </TableCell>
-                      <TableCell className="text-sm text-gray-600 py-3 pl-4 max-w-[200px] truncate" title={row.comment ?? ''}>
-                        {row.comment?.trim() || '-'}
+                      <TableCell
+                        className="text-sm text-gray-600 py-3 pl-4 max-w-[200px] truncate"
+                        title={row.comment ?? ""}
+                      >
+                        {row.comment?.trim() || "-"}
                       </TableCell>
                     </TableRow>
                   );

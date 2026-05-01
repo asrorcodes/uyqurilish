@@ -248,10 +248,10 @@ const MainLayout = memo(function MainLayout() {
     e.preventDefault();
 
     const text = [
-      `1.Telefon raqami: ${user?.username}`,
-      `2.Organizatsaiya: ${user?.organizationName || ""}`,
-      `3.Bo'lim nomi: ${location.pathname}`,
-      `4.Habar matni: ${userMessage.trim()}`,
+      `1.Телефон рақами: ${user?.username}`,
+      `2.Организация номи: ${user?.organizationName || ""}`,
+      `3.Бўлим номи: ${location.pathname}`,
+      `4.Хабар матни: ${userMessage.trim()}`,
     ].join("\n");
 
     const url = `https://api.telegram.org/bot7978023711:AAHk2mBpnQ_Ngmyk8wnkA3QbdGgB1zD-IDg/sendMessage`;
@@ -460,13 +460,13 @@ const MainLayout = memo(function MainLayout() {
   );
 
   return (
-    <div className="w-full min-h-screen flex">
+    <div className="w-full h-screen flex overflow-hidden">
       {/* Sidebar — PTO roli uchun yashirin */}
       {!isPTO && <AppSidebar ref={sidebarRef} />}
 
       {/* Asosiy kontent qismi */}
       <div
-        className="flex flex-1 flex-col relative"
+        className="relative flex min-h-0 flex-1 flex-col"
         style={{ width: isPTO ? "100%" : `calc(100% - ${sidebarWidth}px)` }}
       >
         {!isPTO && (
@@ -562,7 +562,7 @@ const MainLayout = memo(function MainLayout() {
                             onClick={() => setResourceRequestOpen(true)}
                           >
                             <Package className="w-4 h-4 mr-2" />
-                            Resurs so'rash (
+                            Ресурс сўраш (
                             {
                               boardHeader.selectedWorkIdsForResourceRequest
                                 .length
@@ -586,7 +586,7 @@ const MainLayout = memo(function MainLayout() {
                                 : undefined
                             }
                           >
-                            💸 Pul so'rash
+                            💸 Пул сўраш
                           </Button>
                         )}
                       {boardHeader.onComplete &&
@@ -598,7 +598,7 @@ const MainLayout = memo(function MainLayout() {
                             className="bg-emerald-500 hover:bg-emerald-600 text-white"
                             onClick={boardHeader.onComplete}
                           >
-                            ✓ Yakunlash
+                            ✓ Якунлаш
                           </Button>
                         )}
                     </>
@@ -633,7 +633,7 @@ const MainLayout = memo(function MainLayout() {
                                     : undefined
                                 }
                               >
-                                💸 Pul so'rash
+                                💸 Пул сўраш
                               </Button>
                             )}
                             {showArxiv && boardHeader.onArchive && (
@@ -643,7 +643,7 @@ const MainLayout = memo(function MainLayout() {
                                 className="border-gray-300"
                                 onClick={boardHeader.onArchive}
                               >
-                                📦 Arxivlash
+                                📦 Архивлаш
                               </Button>
                             )}
                           </>
@@ -673,7 +673,7 @@ const MainLayout = memo(function MainLayout() {
         )}
 
         {/* Sahifalar chiqadigan joy */}
-        <main className="relative flex-1 bg-gray-50 dark:bg-gray-900">
+        <main className="relative min-h-0 flex-1 overflow-auto bg-gray-50 dark:bg-gray-900">
           <Outlet />
           <Toaster />
         </main>

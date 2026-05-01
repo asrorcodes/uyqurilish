@@ -37,17 +37,20 @@ export function useMoveToProgressBrigadir({
   setBossId,
 }: UseMoveToProgressBrigadirParams) {
   const toast = useAppToast();
-  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(
-    work?.requiredWorkId,
-  );
-  const { chiefRole } = useRoles();
-
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState("");
   const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
   const [creatingBrigadir, setCreatingBrigadir] = useState(false);
   const [newBrigadirData, setNewBrigadirData] =
     useState<ChiefCreateRequest>(defaultNewBrigadirData);
+  const {
+    brigadirs,
+    refetch: refetchBrigadirs,
+    hasMore,
+    loadingMore,
+    loadMore,
+  } = useBrigadirs(work?.requiredWorkId, brigadirSearch);
+  const { chiefRole } = useRoles();
 
   useEffect(() => {
     if (buildingId != null) {
@@ -123,21 +126,10 @@ export function useMoveToProgressBrigadir({
     setBossId,
   ]);
 
-  const filteredBrigadirs = useMemo(() => {
-    const list = (brigadirs ?? []) as BrigadirItem[];
-    if (!brigadirSearch.trim()) return list;
-    const searchLower = brigadirSearch.toLowerCase();
-    return list.filter((chief) => {
-      const name = (chief.fullName || chief.name || "").toLowerCase();
-      const jobTitle = (chief.jobTitle || "").toLowerCase();
-      const phone = (chief.phoneNumber || "").toLowerCase();
-      return (
-        name.includes(searchLower) ||
-        jobTitle.includes(searchLower) ||
-        phone.includes(searchLower)
-      );
-    });
-  }, [brigadirs, brigadirSearch]);
+  const filteredBrigadirs = useMemo(
+    () => (brigadirs ?? []) as BrigadirItem[],
+    [brigadirs],
+  );
 
   const selectedBrigadir = useMemo(() => {
     const list = (brigadirs ?? []) as BrigadirItem[];
@@ -155,6 +147,9 @@ export function useMoveToProgressBrigadir({
     showCreateBrigadir,
     setShowCreateBrigadir,
     creatingBrigadir,
+    hasMore,
+    loadingMore,
+    loadMore,
     newBrigadirData,
     setNewBrigadirData,
     handleCreateBrigadir,
