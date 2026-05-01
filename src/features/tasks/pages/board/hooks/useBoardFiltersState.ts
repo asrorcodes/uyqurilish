@@ -4,6 +4,23 @@ import type { BoardFilters } from "../types";
 
 const STORAGE_KEY = "board-filters";
 
+const idsEqual = (a?: string[], b?: string[]) => {
+  const aa = a ?? [];
+  const bb = b ?? [];
+  if (aa.length !== bb.length) return false;
+  return aa.every((v, i) => v === bb[i]);
+};
+
+const filtersEqual = (a: BoardFilters, b: BoardFilters) =>
+  (a.search ?? "") === (b.search ?? "") &&
+  idsEqual(a.buildingIds, b.buildingIds) &&
+  idsEqual(a.buildingSectionIds, b.buildingSectionIds) &&
+  idsEqual(a.workCategoryIds, b.workCategoryIds) &&
+  idsEqual(a.categoryIds, b.categoryIds) &&
+  idsEqual(a.bossId, b.bossId) &&
+  (a.startDate ?? null) === (b.startDate ?? null) &&
+  (a.endDate ?? null) === (b.endDate ?? null);
+
 /**
  * Доска фильтрлари: стейт ва localStorage синхронизацияси.
  * Саҳифа очилганда localStorage дан ўқилади, ўзгарганда ёзилади.
@@ -58,7 +75,7 @@ export function useBoardFiltersState() {
   }, [filters]);
 
   const handleFiltersChange = useCallback((nextFilters: BoardFilters) => {
-    setFilters(nextFilters);
+    setFilters((prev) => (filtersEqual(prev, nextFilters) ? prev : nextFilters));
   }, []);
 
   return { filters, setFilters, handleFiltersChange };

@@ -71,6 +71,71 @@ export const buildingGet = async (id: string): Promise<BuildingItem> => {
   return res.data.data;
 };
 
+/** GET /pto/buildings/{id}/reports — obyekt hisoboti (dashboard) */
+export interface BuildingReportTransaction {
+  totalAgreement: number;
+  totalAgreementPercent: number;
+  income: number;
+  incomePercent: number;
+  rest: number;
+  restPercent: number;
+}
+
+export interface BuildingReportMoneyItem {
+  name: string;
+  type: string;
+  amount: number;
+  percent: number;
+}
+
+export interface BuildingReportMoneyBlock {
+  total: number;
+  items: BuildingReportMoneyItem[];
+}
+
+export interface BuildingReportF3Item {
+  filePath: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  url: string;
+  other?: {
+    date?: string;
+    amount?: number;
+  };
+}
+
+export interface BuildingReportPtoF3 {
+  total: number;
+  items: BuildingReportF3Item[];
+}
+
+export interface BuildingReportCounterpartyRow {
+  id: number;
+  name: string;
+  total: number | null;
+  made: number | null;
+  loan: number | null;
+}
+
+export interface BuildingReportPayload {
+  transaction: BuildingReportTransaction;
+  income: BuildingReportMoneyBlock;
+  expense: BuildingReportMoneyBlock;
+  loan: BuildingReportMoneyBlock;
+  ptoF3: BuildingReportPtoF3;
+  counterpartyReport: BuildingReportCounterpartyRow[];
+}
+
+export const getBuildingReports = async (
+  id: number,
+): Promise<BuildingReportPayload> => {
+  const res = await api.get<ApiResponse<BuildingReportPayload>>(
+    `/pto/buildings/${id}/reports`,
+  );
+  return res.data.data;
+};
+
 // GET - Obyekt accountant dashboard ma'lumotlarini olish
 export const buildingAccountantGet = async (
   id: number,

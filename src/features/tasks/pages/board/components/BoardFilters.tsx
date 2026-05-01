@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState, useEffect } from "react";
+import { memo, useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { Search, LayoutGrid, Table2, RefreshCw, X } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { WorkCategoryBoardMultiFilter } from "@/components/common/work-categorie
 import { useBrigadirsQuery } from "../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSectionV1 } from "@/hooks/common/useBuildingSection";
+import { useDebounce } from "@/hooks/useDebounce";
 
 export type ViewMode = "board" | "table";
 
@@ -42,16 +43,19 @@ export const BoardFilters = memo(
       setLocalSearch(filters.search || "");
     }, [filters.search]);
 
-    // Debounce search - update filters after 500ms delay
-    useEffect(() => {
-      const timer = setTimeout(() => {
-        if (localSearch !== (filters.search || "")) {
-          onFiltersChange({ ...filters, search: localSearch || undefined });
-        }
-      }, 500);
+    const filtersRef = useRef(filters);
+    filtersRef.current = filters;
+    const debouncedSearch = useDebounce(localSearch, 350);
 
-      return () => clearTimeout(timer);
-    }, [localSearch, filters, onFiltersChange]);
+    // Debounced search update
+    useEffect(() => {
+      const currentSearch = filtersRef.current.search || "";
+      if (debouncedSearch === currentSearch) return;
+      onFiltersChange({
+        ...filtersRef.current,
+        search: debouncedSearch || undefined,
+      });
+    }, [debouncedSearch, onFiltersChange]);
 
     const maxDate = useMemo(() => {
       const date = new Date();
@@ -117,7 +121,7 @@ export const BoardFilters = memo(
     );
 
     const updateFilter = useCallback(
-      (k: keyof BoardFiltersType, v: any) => {
+      <K extends keyof BoardFiltersType>(k: K, v: BoardFiltersType[K]) => {
         onFiltersChange({ ...filters, [k]: v });
       },
       [filters, onFiltersChange],
@@ -127,7 +131,7 @@ export const BoardFilters = memo(
     const buildingOptions = useMemo(
       () => [
         { label: "Барчаси", value: "__ALL__" },
-        ...buildings.map((b: any) => ({
+        ...buildings.map((b: { id: number | string; name: string }) => ({
           label: b.name,
           value: String(b.id),
         })),
@@ -138,7 +142,7 @@ export const BoardFilters = memo(
     const sectionOptions = useMemo(
       () => [
         { label: "Барчаси", value: "__ALL__" },
-        ...sections.map((s: any) => ({
+        ...sections.map((s: { id: number | string; name: string }) => ({
           label: s.name,
           value: String(s.id),
         })),
@@ -149,10 +153,13 @@ export const BoardFilters = memo(
     const brigadirOptions = useMemo(
       () => [
         { label: "Барчаси", value: "__ALL__" },
-        ...brigadirs.map((b: any) => ({
-          value: String(b.id),
-          label: b.fullName || b.name,
-        })),
+        ...(Array.isArray(brigadirs) ? brigadirs : []).map((b) => {
+          const row = b as { id?: number | string; fullName?: string; name?: string };
+          return {
+            value: String(row.id ?? ""),
+            label: row.fullName || row.name || "Noma'lum brigadir",
+          };
+        }),
       ],
       [brigadirs],
     );
