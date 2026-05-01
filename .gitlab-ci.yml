@@ -1,26 +1,18 @@
 stages:
   - build
-  - push_registry # Docker Hubga yuklash uchun yangi bosqich
   - deploy
 
 variables:
-  # Docker Hub dagi repo nomi
   IMAGE_NAME: "imotdinov/erpfrontend"
-  IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
-  # DigitalOcean IP manzili
-  DO_SERVER_IP: "46.101.147.98"
 
 # ===========================
-# DEVELOPMENT — (Contaboda qoladi)
+# DEVELOPMENT
 # ===========================
 build_dev:
   stage: build
   image: node:20-alpine
-  variables:
-    CONTAINER_NAME: "erp-frontend-dev"
   script:
     - echo "Installing dependencies..."
-    - apk add --no-cache docker-cli
     - npm ci
     - npm run build:dev
   artifacts:
@@ -34,23 +26,31 @@ deploy_dev:
   stage: deploy
   image: docker:27
   tags:
-    - frontend-runner # Contabo
+    - frontend-runner
   variables:
     CONTAINER_NAME: "erp-frontend-dev"
   script:
     - echo "Building DEV Docker image locally..."
-    # Local build (Docker Hubga chiqarilmaydi, shu serverda turadi)
-    - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-latest .
+    - docker build \
+      --build-arg BUILD_MODE=development \
+      --build-arg VITE_ENV=development \
+      -t $IMAGE_NAME:dev-latest .
+
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
-    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5174:80 $IMAGE_NAME:dev-latest
+
+    - docker run -d \
+      --name $CONTAINER_NAME \
+      --restart unless-stopped \
+      -p 5174:80 \
+      $IMAGE_NAME:dev-latest
   only:
     - dev
   dependencies:
     - build_dev
 
 # ===========================
-# TEST — (Contaboda qoladi)
+# TEST
 # ===========================
 build_test:
   stage: build
@@ -74,20 +74,27 @@ deploy_test:
     CONTAINER_NAME: "erp-frontend-test"
   script:
     - echo "Building TEST Docker image locally..."
-    - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-latest .
+    - docker build \
+      --build-arg BUILD_MODE=test \
+      --build-arg VITE_ENV=test \
+      -t $IMAGE_NAME:test-latest .
+
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
-    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5175:80 $IMAGE_NAME:test-latest
+
+    - docker run -d \
+      --name $CONTAINER_NAME \
+      --restart unless-stopped \
+      -p 5175:80 \
+      $IMAGE_NAME:test-latest
   only:
     - test
   dependencies:
     - build_test
 
 # ===========================
-# PRODUCTION — (Contabo -> Docker Hub -> DigitalOcean)
+# PRODUCTION
 # ===========================
-
-# 1. Build (Artifact yasash)
 build_prod:
   stage: build
   image: node:20-alpine
@@ -101,71 +108,29 @@ build_prod:
   only:
     - main
 
-# 2. Push to Docker Hub (Contabo serveridan turib bajariladi)
-push_prod_to_hub:
-  stage: push_registry
-  image: docker:27
-  services:
-    - docker:dind
-  tags:
-    - frontend-runner
-  before_script:
-    - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
-  script:
-    - echo "Building PROD image and pushing to Docker Hub..."
-    # Image yasash
-    - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
-    # Docker Hubga yuklash
-    - docker push $IMAGE_NAME:prod-$IMAGE_TAG
-    - docker push $IMAGE_NAME:prod-latest
-  only:
-    - main
-  dependencies:
-    - build_prod
-
-# 3. Deploy to DigitalOcean (SSH orqali)
-deploy_prod_remote:
+deploy_prod:
   stage: deploy
-  image: alpine:latest
+  image: docker:27
   tags:
     - frontend-runner
   variables:
     CONTAINER_NAME: "erp-frontend-prod"
-  before_script:
-    # SSH Client o'rnatish
-    - apk add --no-cache openssh-client
-    - mkdir -p ~/.ssh
-    # Private keyni joylash
-    - echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
   script:
-    - echo "Connecting to DigitalOcean ($DO_SERVER_IP)..."
-    - |
-      ssh -o StrictHostKeyChecking=no root@$DO_SERVER_IP "
-        # 1. Docker Hubga kirish
-        docker login -u $DOCKER_USERNAME -p $DOCKER_PASSWORD &&
-        
-        # 2. Imageni tortib olish
-        docker pull $IMAGE_NAME:prod-latest &&
-        
-        # 3. Eski konteynerni to'xtatish va o'chirish
-        docker stop $CONTAINER_NAME || true &&
-        docker rm $CONTAINER_NAME || true &&
-        
-        # 4. Yangi konteynerni ishga tushirish (Port: 5555)
-        docker run -d \
-          --name $CONTAINER_NAME \
-          --restart unless-stopped \
-          -p 5555:80 \
-          $IMAGE_NAME:prod-latest &&
-          
-        # 5. Ortiqcha musorlarni tozalash
-        docker image prune -f
-      "
+    - echo "Building PROD Docker image locally..."
+    - docker build \
+      --build-arg BUILD_MODE=production \
+      --build-arg VITE_ENV=production \
+      -t $IMAGE_NAME:prod-latest .
+
+    - docker stop $CONTAINER_NAME 2>/dev/null || true
+    - docker rm $CONTAINER_NAME 2>/dev/null || true
+
+    - docker run -d \
+      --name $CONTAINER_NAME \
+      --restart unless-stopped \
+      -p 5555:80 \
+      $IMAGE_NAME:prod-latest
   only:
     - main
   dependencies:
-    - push_prod_to_hub # Bu bosqich faqat push muvaffaqiyatli bo'lsa ishlaydi
-  environment:
-    name: production
-    url: http://46.101.147.98:5555
+    - build_prod
