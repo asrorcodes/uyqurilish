@@ -206,7 +206,7 @@ const ChiefCreateModalComponent = ({
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
             disabled={
               !modalData.fullName ||
-              !modalData.phoneNumber ||
+              modalData.phoneNumber.trim().length !== 13 ||
               !modalData.jobTitle ||
               !modalData.buildingIds.length
             }

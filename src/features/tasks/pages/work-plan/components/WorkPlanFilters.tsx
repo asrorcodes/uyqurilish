@@ -140,7 +140,7 @@ const WorkPlanFiltersInner = ({
 
   return (
     <div className="flex items-center w-full">
-      <div className="w-full flex items-center justify-start gap-2 px-2">
+      <div className="w-full flex items-center justify-start gap-2 px-2 z-50 bg-white">
         <Input
           placeholder="Қидириш..."
           value={searchText}

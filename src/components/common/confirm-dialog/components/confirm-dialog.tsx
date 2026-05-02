@@ -1,3 +1,5 @@
+import { useState, useCallback } from "react";
+import { Loader2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +14,7 @@ import {
 type ConfirmDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   title?: string;
   description?: string;
   extraContent?: React.ReactNode;
@@ -32,8 +34,19 @@ export function ConfirmDialog({
   cancelText = "Бекор қилиш",
   variant = 'default',
 }: ConfirmDialogProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleConfirm = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      await onConfirm();
+    } finally {
+      setIsLoading(false);
+    }
+  }, [onConfirm]);
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open} onOpenChange={(v) => { if (!isLoading) onOpenChange(v); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -41,15 +54,16 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {extraContent != null ? <div className="mt-2">{extraContent}</div> : null}
         <AlertDialogFooter>
-          <AlertDialogCancel>{cancelText}</AlertDialogCancel>
+          <AlertDialogCancel disabled={isLoading}>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
+            onClick={(e) => { e.preventDefault(); handleConfirm(); }}
+            disabled={isLoading}
             className={variant === 'destructive' ? 'bg-red-600 text-white hover:bg-red-700' : variant === 'primary' ? 'bg-[#635bff] text-white hover:bg-[#5548d9]' : ''}
           >
-            {confirmText}
+            {isLoading ? <Loader2 className="size-4 animate-spin" /> : confirmText}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
-}
+}

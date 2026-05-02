@@ -4,6 +4,7 @@
  * Ko‘rish: fayl yangi tabda, rasmlar preview dialogda.
  */
 import { useRef, useState, useEffect } from "react";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input/components/formatted-number-input";
 import {
   FileText,
   Image as ImageIcon,
@@ -107,7 +108,7 @@ function F3FormaPanel({
   const [uploading, setUploading] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [justUploaded, setJustUploaded] = useState<DocumentItem[]>([]);
-  const [amount, setAmount] = useState<string>("");
+  const [amount, setAmount] = useState<number | null>(null);
   const [date, setDate] = useState<string>("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const toast = useAppToast();
@@ -124,8 +125,7 @@ function F3FormaPanel({
       return;
     }
     const fileList = selectedFiles;
-    const parsedAmount = Number(amount);
-    if (!amount || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (!amount || amount <= 0) {
       toast.error("Хатолик", "Миқдор (amount) ни тўғри киритинг");
       return;
     }
@@ -155,7 +155,7 @@ function F3FormaPanel({
         "/pto/buildings/files/f3",
         formData,
         {
-          params: { id: buildingId, amount: parsedAmount, date },
+          params: { id: buildingId, amount, date },
           headers: { "Content-Type": "multipart/form-data" },
         },
       );
@@ -181,7 +181,7 @@ function F3FormaPanel({
       onUploadSuccess?.();
       if (inputRef.current) inputRef.current.value = "";
       setSelectedFiles([]);
-      setAmount("");
+      setAmount(null);
       setDate("");
       setUploadModalOpen(false);
     } catch (err) {
@@ -192,61 +192,68 @@ function F3FormaPanel({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm">
-      <div className="flex items-start justify-between gap-3   px-5 py-4">
-        <div>
-          <h3 className="text-2xl font-bold tracking-tight">F3 Forma</h3>
-          <p className="mt-1 text-sm ">
-            Qabul qilingan F3 hujjatlar ro&apos;yxati (sana bo&apos;yicha tartiblangan)
-          </p>
+    <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+      <div className="flex items-center justify-start gap-2 px-3 py-2 border-b border-gray-100 bg-gray-50/80 flex-wrap">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-gray-200 flex items-center justify-center text-gray-500">
+            <FileText className="w-4 h-4" />
+          </div>
+          <h3 className="font-medium text-gray-800 text-sm">Ф3 Форма</h3>
+          {displayItems.length > 0 && (
+            <span className="text-xs text-gray-500">
+              ({displayItems.length})
+            </span>
+          )}
         </div>
-        <div className="shrink-0">
-          <button
-            type="button"
-            disabled={buildingId == null}
-            onClick={() => setUploadModalOpen(true)}
-            className={
-              buildingId == null
-                ? "inline-flex items-center gap-2 rounded-lg bg-[#9fa2ff] px-3.5 py-2 text-sm font-medium text-white cursor-not-allowed"
-                : "inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#635bff] px-3.5 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#5548e6]"
-            }
-          >
-            <UploadCloud className="size-4" />
-            Hujjat yuklash
-          </button>
-        </div>
+        {buildingId != null && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setUploadModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#635bff] hover:bg-[#5548e6] text-white cursor-pointer text-xs font-medium shadow-sm transition-all"
+            >
+              <UploadCloud className="w-3.5 h-3.5" />
+              Юклаш (1 mb)
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="">
-            <tr className=" ">
-              <th className="w-16 px-4 py-3 text-left font-semibold">№</th>
-              <th className="px-4 py-3 text-left font-semibold">Hujjat</th>
-              <th className="w-52 px-4 py-3 text-left font-semibold">Qabul summasi (UZS)</th>
-              <th className="w-40 px-4 py-3 text-left font-semibold">Qabul sanasi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {displayItems.length === 0 ? (
+      <div className="overflow-x-auto p-3">
+        {displayItems.length === 0 ? (
+          <div className="py-8 border border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center text-gray-400 bg-gray-50/30">
+            <FileText className="w-8 h-8 mb-1.5 opacity-20" />
+            <p className="text-xs font-medium">
+              Ҳозирча ҳужжатлар йўқ. Ҳужжат юклаш тугмасини босинг.
+            </p>
+          </div>
+        ) : (
+          <table className="w-full text-sm border border-gray-300 rounded-lg overflow-hidden">
+            <thead className="bg-gray-100">
               <tr>
-                <td colSpan={4} className="px-4 py-14 text-center">
-                  <div className="mx-auto flex max-w-sm flex-col items-center gap-2 ">
-                    <FileText className="size-8 " />
-                    <p className="text-sm">
-                      Hozircha hujjatlar yo&apos;q. &quot;Hujjat yuklash&quot; tugmasini bosing.
-                    </p>
-                  </div>
-                </td>
+                <th className="w-10 px-4 py-3 text-left font-semibold text-gray-700 border border-gray-300">
+                  №
+                </th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700 border border-gray-300">
+                  Ҳужжат
+                </th>
+                <th className="w-52 px-4 py-3 text-left font-semibold text-gray-700 border border-gray-300">
+                  Қабул суммаси (UZS)
+                </th>
+                <th className="w-40 px-4 py-3 text-left font-semibold text-gray-700 border border-gray-300">
+                  Қабул санаси
+                </th>
               </tr>
-            ) : (
-              displayItems.map((item, idx) => (
-                <tr
-                  key={`${item.url}-${idx}`}
-                  className="border-b border-gray-100 transition-colors odd:bg-white even:bg-gray-50/40 hover:bg-blue-50/40 last:border-0"
-                >
-                  <td className="px-4 py-3 text-gray-700">{idx + 1}</td>
-                  <td className="px-4 py-3">
+            </thead>
+
+            <tbody>
+              {displayItems.map((item, idx) => (
+                <tr key={`${item.url}-${idx}`} className="hover:bg-blue-50/40">
+                  <td className="px-4 py-3 text-gray-700 border border-gray-200">
+                    {idx + 1}
+                  </td>
+
+                  <td className="px-4 py-3 border border-gray-200">
                     <a
                       href={getViewUrl(item.url)}
                       target="_blank"
@@ -256,17 +263,24 @@ function F3FormaPanel({
                       {item.name}
                     </a>
                   </td>
-                  <td className="px-4 py-3 text-gray-700">
+
+                  <td className="px-4 py-3 text-gray-700 border border-gray-200">
                     {item.other?.amount != null
-                      ? Number(item.other.amount).toLocaleString("ru-RU")
+                      ? Number(item.other.amount).toLocaleString("en-US", {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 0,
+                        })
                       : "-"}
                   </td>
-                  <td className="px-4 py-3 text-gray-700">{item.other?.date || "-"}</td>
+
+                  <td className="px-4 py-3 text-gray-700 border border-gray-200">
+                    {item.other?.date || "-"}
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       <Dialog
@@ -277,24 +291,28 @@ function F3FormaPanel({
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>F3 hujjat yuklash</DialogTitle>
+            <DialogTitle>Ф3 ҳужжат юклаш</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-gray-700">Qabul summasi</label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
+              <label className="text-sm font-medium text-gray-700">
+                Қабул суммаси
+              </label>
+              <FormattedNumberInput
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="h-10 w-full rounded-md border border-gray-300 px-3 text-sm outline-none focus:border-[#635bff]"
-                placeholder="Masalan: 1250000"
+                onChange={setAmount}
+                allowDecimals={true}
+                allowNegative={false}
+                emptyWhenZero
+                placeholder="Масалан: 1,250,000"
                 disabled={uploading}
+                className="h-10"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-gray-700">Qabul sanasi</label>
+              <label className="text-sm font-medium text-gray-700">
+                Қабул санаси
+              </label>
               <input
                 type="date"
                 value={date}
@@ -304,19 +322,39 @@ function F3FormaPanel({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-gray-700">Fayl(lar)</label>
-            <input
-              ref={inputRef}
-              type="file"
-              multiple
-              accept=".pdf, .doc, .docx, .xls, .xlsx"
-              onChange={(e) => setSelectedFiles(Array.from(e.target.files ?? []))}
-              className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-[#635bff] hover:file:bg-blue-100"
-              disabled={uploading}
-            />
+              <label className="text-sm font-medium text-gray-700">
+                Файл(лар)
+              </label>
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".pdf, .doc, .docx, .xls, .xlsx"
+                onChange={(e) =>
+                  setSelectedFiles(Array.from(e.target.files ?? []))
+                }
+                className="hidden"
+                disabled={uploading}
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  disabled={uploading}
+                  className="inline-flex items-center gap-1.5 rounded-md border-0 bg-blue-50 px-3 py-2 text-sm font-medium text-[#635bff] hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Файл танланг
+                </button>
+                <span className="text-sm text-gray-500 truncate">
+                  {selectedFiles.length > 0
+                    ? selectedFiles.map((f) => f.name).join(", ")
+                    : "Файл танланмаган"}
+                </span>
+              </div>
             </div>
             {selectedFiles.length > 0 && (
-              <p className="text-xs text-gray-500">{selectedFiles.length} ta fayl tanlandi</p>
+              <p className="text-xs text-gray-500">
+                {selectedFiles.length} та файл танланди
+              </p>
             )}
             <div className="flex justify-end gap-2">
               <Button
@@ -325,7 +363,7 @@ function F3FormaPanel({
                 onClick={() => setUploadModalOpen(false)}
                 disabled={uploading}
               >
-                Bekor qilish
+                Бекор қилиш
               </Button>
               <Button
                 type="button"
@@ -336,10 +374,10 @@ function F3FormaPanel({
                 {uploading ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
-                    Yuklanmoqda...
+                    Юкланмоқда...
                   </>
                 ) : (
-                  "Yuborish"
+                  "Юбориш"
                 )}
               </Button>
             </div>
@@ -459,15 +497,12 @@ function DocumentSectionBlock({
         typeof error === "object" &&
         error !== null &&
         "response" in error &&
-        typeof (error as { response?: { data?: { message?: string } } }).response
-          ?.data?.message === "string"
-          ? (error as { response?: { data?: { message?: string } } }).response!.data!
-              .message!
+        typeof (error as { response?: { data?: { message?: string } } })
+          .response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response!
+              .data!.message!
           : "Файлни ўчиришда хатолик";
-      toast.error(
-        "Хатолик",
-        message,
-      );
+      toast.error("Хатолик", message);
     }
   };
 

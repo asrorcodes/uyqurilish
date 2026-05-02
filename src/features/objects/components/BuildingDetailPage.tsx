@@ -426,19 +426,16 @@ const BuildingDetailPage = () => {
       )}
 
       {/* Content */}
-      <div className="flex-1 py-2 px-6">
+      <div className="flex-1 flex flex-col overflow-hidden px-6">
         {/* Sections / Board / Resources (PTO tabs) */}
-        <div>
+        <div className="flex-shrink-0">
           <div
             className={cn(
-              "flex flex-wrap items-center justify-between gap-4 mb-2 pb-1",
-              !isPTO && "border-b border-gray-200",
+              "flex flex-wrap items-center justify-between gap-4 mb-2 border-b-2 border-gray-300",
+              !isPTO && "border-gray-200",
             )}
           >
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              {building && !isPTO && !isAccountant && !isAdmin && (
-                <BuildingStatsHeader building={building} className="w-full" />
-              )}
+            <div className="flex flex-wrap items-center gap-2 flex-1 mt-2">
               {(isPTO || isAccountant || isAdmin) && (
                 <>
                   <Button
@@ -595,6 +592,10 @@ const BuildingDetailPage = () => {
                   )}
                 </>
               )}
+              
+              {building && !isPTO && (
+                <BuildingStatsHeader building={building} className="w-full border-t border-gray-200 pt-2" />
+              )}
             </div>
             {!isAccountant && activePtoTab === "sections" && (
                 <Button
@@ -606,12 +607,14 @@ const BuildingDetailPage = () => {
                 </Button>
               )}
           </div>
+        </div>
 
+        <div className="flex-1 overflow-auto">
           {/* Sections list — only when sections tab (PTO) or not PTO */}
           {(((isPTO || isAccountant || isAdmin) &&
             activePtoTab === "sections") ||
             (!isPTO && !isAccountant && !isAdmin)) && (
-            <div className="mt-4 border-t-[2px] pt-2">
+            <div>
               {sectionsLoading ? (
                 <div className="text-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
@@ -663,7 +666,6 @@ const BuildingDetailPage = () => {
               )}
             </div>
           )}
-        </div>
 
         {/* PTO embedded views */}
         {isPTO && activePtoTab === "board" && (
@@ -673,13 +675,13 @@ const BuildingDetailPage = () => {
         )}
 
         {(isPTO || isAdmin) && activePtoTab === "work-plan" && id && (
-          <div className="mt-2 border-t">
+          <div>
             <WorkPlan hideBuildingFilter />
           </div>
         )}
 
         {(isPTO || isAccountant || isAdmin) && activePtoTab === "reports" && (
-          <div className="mt-4 border-t-[2px] pt-1">
+          <div>
             <BuildingReportsTab building={building} buildingId={buildingId} />
           </div>
         )}
@@ -809,6 +811,7 @@ const BuildingDetailPage = () => {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Section Dialog */}

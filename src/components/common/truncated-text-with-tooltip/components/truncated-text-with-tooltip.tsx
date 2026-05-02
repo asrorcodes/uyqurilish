@@ -14,9 +14,13 @@ export function TruncatedTextWithTooltip({
   contentClassName = "max-w-xs break-words bg-gray-900 text-white px-2 py-1 rounded-md shadow-lg",
   sideOffset = 0,
   translateX = 0,
+  maxLength,
 }: TruncatedTextWithTooltipProps) {
   const [isTruncated, setIsTruncated] = useState(false);
   const textRef = useRef<HTMLSpanElement>(null);
+
+  const isSliced = maxLength != null && text.length > maxLength;
+  const displayText = isSliced ? text.slice(0, maxLength) + "…" : text;
 
   useEffect(() => {
     const checkTruncation = () => {
@@ -48,11 +52,11 @@ export function TruncatedTextWithTooltip({
       className={`${triggerStyles} ${className}`}
       style={{ verticalAlign: "middle" }}
     >
-      {text}
+      {displayText}
     </span>
   );
 
-  if (!isTruncated) {
+  if (!isTruncated && !isSliced) {
     return content;
   }
 
