@@ -529,7 +529,7 @@ const MainLayout = memo(function MainLayout() {
                             onClick={() => setResourceRequestOpen(true)}
                           >
                             <Package className="w-4 h-4 mr-2" />
-                            Resurs so'rash (
+                            Ресурс сўраш (
                             {
                               boardHeader.selectedWorkIdsForResourceRequest
                                 .length
@@ -544,7 +544,7 @@ const MainLayout = memo(function MainLayout() {
                           className="border-gray-300"
                           onClick={boardHeader.onArchive}
                         >
-                          📦 Arxivlash
+                          📦 Архивлаш
                         </Button>
                       )}
                     </>

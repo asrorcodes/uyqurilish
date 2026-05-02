@@ -5,4 +5,6 @@ export interface TruncatedTextWithTooltipProps {
   contentClassName?: string;
   sideOffset?: number;
   translateX?: number;
+  /** Matnni shu uzunlikda kesadi (slice) */
+  maxLength?: number;
 }

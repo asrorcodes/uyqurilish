@@ -16,15 +16,26 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
-import { FileDown, Loader2 } from "lucide-react";
+import { FileDown, Loader2, ChevronDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { BuildingItem } from "../types/building";
 import {
   getBuildingReports,
   type BuildingReportPayload,
+  type BuildingReportMoneyItem,
 } from "../api/buildingApi";
 import { cn } from "@/lib/utils";
+import { api } from "@/shared/lib/axios";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
+import { useAppToast } from "@/components/common/toast";
 
 export interface BuildingReportsTabProps {
   buildingId: number | null;
@@ -91,7 +102,7 @@ function expenseReportPathForItemName(name: string): string | undefined {
   return routes[n];
 }
 
-export function BuildingReportsTab({ buildingId }: BuildingReportsTabProps) {
+export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabProps) {
   const reportRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -326,7 +337,7 @@ export function BuildingReportsTab({ buildingId }: BuildingReportsTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold text-gray-900">Дашборд</h2>
+        <h2 className="text-xl font-semibold text-gray-900">Объект буйича молиявий ҳисоботлар</h2>
         <div className="flex items-center gap-2">
           {showContent && (isFetching || isLoading) && (
             <Loader2 className="size-4 animate-spin text-gray-400" aria-hidden />
@@ -374,6 +385,8 @@ export function BuildingReportsTab({ buildingId }: BuildingReportsTabProps) {
         <ReportBody
           reportRef={reportRef}
           data={data}
+          building={building}
+          buildingId={buildingId}
           financeRows={financeRows}
           incomeRows={incomeRows}
           expenseRows={expenseRows}
@@ -398,6 +411,8 @@ export function BuildingReportsTab({ buildingId }: BuildingReportsTabProps) {
 function ReportBody({
   reportRef,
   data,
+  building,
+  buildingId,
   financeRows,
   incomeRows,
   expenseRows,
@@ -416,6 +431,8 @@ function ReportBody({
 }: {
   reportRef: RefObject<HTMLDivElement | null>;
   data: BuildingReportPayload;
+  building?: BuildingItem | null;
+  buildingId: number | null;
   financeRows: string[][];
   incomeRows: string[][];
   expenseRows: string[][];
@@ -462,7 +479,7 @@ function ReportBody({
         <Card className="border-[#e5dcb0] bg-[#fffdf0]">
           <CardHeader className="border-b border-[#e5dcb0] py-2">
             <CardTitle className="text-center text-sm font-semibold text-[#695f2f]">
-              объект бўйича умумий кирим-чиқим ва фойда маълумоти
+              Келишув ва кирим
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -470,7 +487,7 @@ function ReportBody({
               headers={["№", "Номланиши", "Бирлик", "Сумма"]}
               rows={financeRows}
               emptyText="Маълумот мавжуд эмас"
-              valueClassName="text-right font-semibold"
+              valueClassName="text-left font-semibold"
             />
           </CardContent>
         </Card>
@@ -487,7 +504,7 @@ function ReportBody({
               rows={incomeRows}
               footer={incomeFooter}
               emptyText="Киримлар рўйхати бўш"
-              valueClassName="text-right font-semibold text-emerald-700"
+              valueClassName="text-left font-semibold text-emerald-700"
             />
           </CardContent>
         </Card>
@@ -504,9 +521,17 @@ function ReportBody({
               rows={expenseRows}
               footer={["", "ЖАМИ", "", formatSum(expenseTotal)]}
               emptyText="Харажатлар рўйхати бўш"
-              valueClassName="text-right font-semibold text-[#355b90]"
+              valueClassName="text-left font-semibold text-[#355b90]"
               onRowClick={handleExpenseRowNavigate}
               isRowInteractive={isExpenseRowNavigable}
+              moreExpense={
+                <TaxServiceRow
+                  expenseItems={data.expense.items ?? []}
+                  expenseRowsCount={expenseRows.length}
+                  building={building}
+                  buildingId={buildingId}
+                />
+              }
             />
           </CardContent>
         </Card>
@@ -523,7 +548,7 @@ function ReportBody({
               rows={debtRows}
               footer={["", "ЖАМИ", "", formatSum(loanTotal)]}
               emptyText="Қарздорлик бўйича ёзувлар йўқ"
-              valueClassName="text-right font-semibold text-[#a43e52]"
+              valueClassName="text-left font-semibold text-[#a43e52]"
             />
             <div className="flex items-center justify-between border-t border-[#ecc8cf] bg-[#fff1f4] px-3 py-2">
               <span className="text-sm font-semibold text-[#5e2f38]">
@@ -559,7 +584,7 @@ function ReportBody({
                   : undefined
               }
               emptyText="F3 ҳужжатлари йўқ"
-              valueClassName="text-right font-semibold text-emerald-700"
+              valueClassName="text-left font-semibold text-emerald-700"
             />
             <p className="border-t border-[#b8e4d8] px-3 py-1.5 text-xs text-gray-500">
               Ҳужжатлар сони: {data.ptoF3.total}
@@ -585,7 +610,7 @@ function ReportBody({
               rows={counterpartyRows}
               footer={counterpartyFooter}
               emptyText="Контрагентлар ҳисоботи бўш"
-              valueClassName="text-right font-semibold"
+              valueClassName="text-left font-semibold"
             />
           </CardContent>
         </Card>
@@ -755,6 +780,154 @@ function EmptyChart() {
   );
 }
 
+/** Қўшимча Хизматлар — харажатлар жадвалининг охирида */
+function TaxServiceRow({
+  expenseItems,
+  expenseRowsCount,
+  building,
+  buildingId,
+}: {
+  expenseItems: BuildingReportMoneyItem[];
+  expenseRowsCount: number;
+  building?: BuildingItem | null;
+  buildingId: number | null;
+}) {
+  const toast = useAppToast();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
+
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
+  const [coefficient, setCoefficient] = useState<string>("0");
+  const [submitting, setSubmitting] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
+
+  const toggleItem = useCallback((index: number) => {
+    setSelectedIndices((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }, []);
+
+  const selectedTotal = useMemo(() => {
+    let sum = 0;
+    selectedIndices.forEach((i) => {
+      sum += expenseItems[i]?.amount ?? 0;
+    });
+    return sum;
+  }, [selectedIndices, expenseItems]);
+
+  const coefNum = parseFloat(coefficient) || 0;
+  const taxAmount = Math.round(selectedTotal * coefNum);
+
+  const moneyTypeId = useMemo(() => {
+    if (!building?.moneyType) return 0;
+    const found = moneyTypes.find(
+      (mt) =>
+        mt.name.toLowerCase() === building.moneyType.toLowerCase() ||
+        mt.code.toLowerCase() === building.moneyType.toLowerCase(),
+    );
+    return found?.id ?? 0;
+  }, [building?.moneyType, moneyTypes]);
+
+  const handleSubmit = useCallback(async () => {
+    if (!buildingId || taxAmount <= 0 || !moneyTypeId) return;
+    setSubmitting(true);
+    try {
+      await api.post(`/accountants/buildings/${buildingId}/tax`, {
+        moneyTypeId,
+        amount: taxAmount,
+      });
+      toast.success("Муваффақиятли", "Қўшимча хизмат қўшилди");
+    } catch (e: any) {
+      toast.error(
+        "Хатолик",
+        e?.response?.data?.message || e?.message || "Юборишда хатолик",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }, [buildingId, taxAmount, moneyTypeId, toast]);
+
+  if (expenseItems.length === 0) return null;
+
+  return (
+    <div className="flex items-center gap-2 border-t border-[#c9d8ea] px-3 py-2 bg-[#eef4fb]">
+      <span className="text-[13px] font-semibold text-[#2f5684] whitespace-nowrap">
+        {expenseRowsCount + 1}
+      </span>
+      <span className="text-[13px] font-semibold text-[#2f5684] whitespace-nowrap">
+        Қўшимча Хизматлар
+      </span>
+
+      {/* Dropdown — tanlash */}
+      <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1 text-xs border-[#c9d8ea] bg-white"
+          >
+            {selectedIndices.size > 0
+              ? `${selectedIndices.size} та танланди`
+              : "Танланг"}
+            <ChevronDown className="size-3" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[280px] p-2" align="start">
+          <div className="space-y-1 max-h-[240px] overflow-auto">
+            {expenseItems.map((item, idx) => (
+              <label
+                key={idx}
+                className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-gray-50 cursor-pointer"
+              >
+                <Checkbox
+                  checked={selectedIndices.has(idx)}
+                  onCheckedChange={() => toggleItem(idx)}
+                />
+                <span className="flex-1 text-sm truncate">{item.name}</span>
+                <span className="text-xs text-gray-500 whitespace-nowrap">
+                  {formatSum(item.amount)}
+                </span>
+              </label>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      {/* Koeffitsient */}
+      <span className="text-[13px] text-gray-500">×</span>
+      <Input
+        type="number"
+        step="0.001"
+        min="0"
+        value={coefficient}
+        onChange={(e) => setCoefficient(e.target.value)}
+        className="w-[80px] h-7 text-xs text-center"
+      />
+
+      {/* Natija */}
+      <span className="ml-auto text-[13px] font-bold text-[#355b90] whitespace-nowrap">
+        {formatSum(taxAmount)}
+      </span>
+
+      {/* Qo'shish tugmasi */}
+      <Button
+        size="sm"
+        className="h-7 text-xs bg-[#635bff] hover:bg-[#5548e6] text-white"
+        onClick={handleSubmit}
+        disabled={submitting || taxAmount <= 0 || !moneyTypeId}
+      >
+        {submitting ? (
+          <Loader2 className="size-3 animate-spin" />
+        ) : (
+          "Қўшиш"
+        )}
+      </Button>
+    </div>
+  );
+}
+
 function SimpleTable({
   headers,
   rows,
@@ -763,6 +936,7 @@ function SimpleTable({
   emptyText,
   onRowClick,
   isRowInteractive,
+  moreExpense,
 }: {
   headers: string[];
   rows: string[][];
@@ -772,6 +946,8 @@ function SimpleTable({
   emptyText?: string;
   onRowClick?: (rowIndex: number) => void;
   isRowInteractive?: (rowIndex: number) => boolean;
+  /** Қўшимча контент — footer дан олдин кўрсатилади */
+  moreExpense?: React.ReactNode;
 }) {
   const showEmptyPlaceholder = rows.length === 0 && emptyText;
 
@@ -843,6 +1019,13 @@ function SimpleTable({
                 </tr>
               );
             })
+          )}
+          {moreExpense && (
+            <tr>
+              <td colSpan={headers.length} className="p-0">
+                {moreExpense}
+              </td>
+            </tr>
           )}
           {footer && (
             <tr className="bg-black/[0.03] font-semibold">

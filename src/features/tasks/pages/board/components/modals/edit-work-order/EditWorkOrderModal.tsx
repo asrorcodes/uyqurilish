@@ -268,6 +268,10 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     onSubmit={state.handleSubmit}
                     loading={state.loading}
                     disabled={footerDisabled}
+                    isForeman={isForeman}
+                    status={state.currentStatus}
+                    statusChanging={state.statusChanging}
+                    onStatusChange={state.handleStatusChange}
                   />
                 </>
               )}

@@ -137,7 +137,7 @@ export const TransactionDialog = ({
 
         setTransactionType("EXPENSE");
         setAmount(null);
-        setBuildingId(null);
+        setBuildingId(buildings[0]?.id || null);
         setResponsiblePersonId(null);
         setSelectedTags([]);
         setSelectedSource("");

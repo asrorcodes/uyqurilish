@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState, memo, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +52,7 @@ const EmployeeCreateModalComponent = ({
   isEditMode = false,
 }: EmployeeCreateModalProps) => {
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleFullNameChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,6 +60,11 @@ const EmployeeCreateModalComponent = ({
     },
     [modalData, onModalDataChange],
   );
+
+  const handleClose = useCallback(() => {
+    onOpenChange(false);
+    setIsLoading(false);
+  }, [onOpenChange]);
 
   const handlePhoneChange = useCallback(
     (val: string) => {
@@ -157,10 +163,21 @@ const EmployeeCreateModalComponent = ({
     );
   }, [modalData, isEditMode]);
 
-  const handleSubmit = isEditMode && onEdit ? onEdit : onCreate;
+  const handleSubmit = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      if (isEditMode && onEdit) {
+        await onEdit();
+      } else {
+        await onCreate();
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isEditMode, onEdit, onCreate]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
@@ -327,10 +344,16 @@ const EmployeeCreateModalComponent = ({
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!isFormValid}
+              disabled={!isFormValid || isLoading}
               className="bg-[#635bff] hover:bg-[#7200e0] text-white w-full sm:w-auto mb-2 sm:mb-0"
             >
-              {isEditMode ? "Сақлаш" : "Қўшиш"}
+              {isLoading ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                </>
+              ) : (
+                isEditMode ? "Сақлаш" : "Қўшиш"
+              )}
             </Button>
           </div>
         </DialogFooter>
