@@ -110,7 +110,9 @@ export const CreateContractorModal = ({
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div>
-            <Label htmlFor="name">Номи *</Label>
+            <Label htmlFor="name">
+              Номи <span className="text-red-500">*</span>
+            </Label>
             <Input
               id="name"
               value={formData.name}
@@ -123,7 +125,9 @@ export const CreateContractorModal = ({
             />
           </div>
           <div>
-            <Label htmlFor="responsiblePerson">Контакт шахс *</Label>
+            <Label htmlFor="responsiblePerson">
+              Контакт шахс <span className="text-red-500">*</span>
+            </Label>
             <Input
               id="responsiblePerson"
               value={formData.responsiblePerson}
@@ -139,7 +143,9 @@ export const CreateContractorModal = ({
             />
           </div>
           <div>
-            <Label htmlFor="phone">Телефон *</Label>
+            <Label htmlFor="phone">
+              Телефон <span className="text-red-500">*</span>
+            </Label>
             <PhoneNumberInput
               value={formData.phone}
               onChange={(value) => handleChange("phone", value)}
@@ -149,7 +155,9 @@ export const CreateContractorModal = ({
             />
           </div>
           <div>
-            <Label htmlFor="moneyTypeId">Пул тури *</Label>
+            <Label htmlFor="moneyTypeId">
+              Пул тури <span className="text-red-500">*</span>
+            </Label>
             <Select
               value={
                 formData.moneyTypeId != null ? String(formData.moneyTypeId) : ""
@@ -184,7 +192,12 @@ export const CreateContractorModal = ({
           <Button
             onClick={handleSave}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
-            disabled={!formData.name || !formData.responsiblePerson || !formData.phone || !formData.moneyTypeId}
+            disabled={
+              !formData.name ||
+              !formData.responsiblePerson ||
+              formData.phone.trim().length !== 13 ||
+              !formData.moneyTypeId
+            }
           >
             Сақлаш
           </Button>

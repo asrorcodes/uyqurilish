@@ -475,7 +475,7 @@ const Tags = () => {
       <ConfirmDialog
         open={deleteDialog.open && deleteDialog.type === 'single'}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
-        onConfirm={() => deleteDialog.id && handleDelete(deleteDialog.id)}
+        onConfirm={async () => { if (deleteDialog.id) await handleDelete(deleteDialog.id); }}
         title="Tagni o'chirish"
         description="Haqiqatan ham bu tagni o'chirmoqchimisiz?"
       />

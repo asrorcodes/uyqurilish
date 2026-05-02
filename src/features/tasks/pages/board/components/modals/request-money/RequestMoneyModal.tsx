@@ -165,6 +165,9 @@ export const RequestMoneyModal = ({
                         ИШ НОМИ
                       </th>
                       <th className="px-4 py-3 text-right text-sm font-semibold">
+                        Жами
+                      </th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
                         БЕРИЛГАН ПУЛ
                       </th>
                       <th className="px-4 py-3 text-right text-sm font-semibold">
@@ -173,9 +176,6 @@ export const RequestMoneyModal = ({
 
                       <th className="px-4 py-3 text-right text-sm font-semibold">
                         СЎРАЛАЁТГАН СУММА(сўм)
-                      </th>
-                      <th className="px-4 py-3 text-right text-sm font-semibold">
-                        Жами
                       </th>
                     </tr>
                   </thead>
@@ -199,10 +199,14 @@ export const RequestMoneyModal = ({
                               text={d.workType}
                               className="block max-w-xs"
                               side="top"
+                              maxLength={15}
                             />
                           ) : (
                             "—"
                           )}
+                        </td>
+                        <td className="px-4 py-3 text-right text-gray-900">
+                          {formatCurrency(d.amount ?? 0)}
                         </td>
                         <td className="px-4 py-3 text-right text-gray-900">
                           {formatCurrency(d.made ?? 0)}
@@ -227,9 +231,6 @@ export const RequestMoneyModal = ({
                             allowDecimals={false}
                             placeholder="0"
                           />
-                        </td>
-                        <td className="px-4 py-3 text-right text-gray-900">
-                          {formatCurrency(d.amount ?? 0)}
                         </td>
                       </tr>
                     ))}

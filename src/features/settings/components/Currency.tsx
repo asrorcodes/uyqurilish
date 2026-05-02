@@ -283,7 +283,7 @@ const Currency = () => {
       <ConfirmDialog
         open={deleteDialog.open && deleteDialog.type === 'single'}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
-        onConfirm={() => deleteDialog.id && handleDelete(deleteDialog.id)}
+        onConfirm={async () => { if (deleteDialog.id) await handleDelete(deleteDialog.id); }}
         title="Valyutani o'chirish"
         description="Haqiqatan ham bu valyutani o'chirmoqchimisiz?"
         variant="destructive"

@@ -472,7 +472,7 @@ const WorkPlan = ({
     <div className="w-full flex flex-col">
       <div
         ref={filtersRef}
-        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
+        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-20 bg-white border-b-2 border-gray-400"
       >
         <WorkPlanFilters
           filterTo={dateTo}
