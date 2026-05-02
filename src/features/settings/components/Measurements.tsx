@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/common/data-table';
@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { useDebounce } from '@/hooks/useDebounce';
 import { useUnits } from '../hooks/useUnits';
 import type {
   UnitItem,
@@ -25,15 +26,14 @@ import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 const Measurements = () => {
   const toast = useAppToast();
 
-  // Pagination States
-  const [page, setPage] = useState(0);
-  const [size] = useState(20);
+  // Sort state
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: 'asc' | 'desc' }>
   >([]);
 
   // Filter States
   const [searchText, setSearchText] = useState('');
+  const debouncedSearch = useDebounce(searchText, 500);
 
   // Edit States
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
@@ -49,15 +49,32 @@ const Measurements = () => {
     id?: number;
   }>({ open: false, type: 'single' });
 
-  // API Hook
-  const { units, loading, error, createUnit, updateUnit, deleteUnit, refetch } =
+  // API Hook (infinite scroll)
+  const { units, loading, error, loadingMore, hasMore, loadMore, createUnit, updateUnit, deleteUnit, refetch } =
     useUnits({
-      page,
-      size,
-      search: searchText.trim() || undefined,
+      page: 0,
+      size: 20,
+      search: debouncedSearch.trim() || undefined,
       unitType: null,
       sorts: sorts.length > 0 ? sorts : undefined,
     });
+
+  // Infinite scroll sentinel
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, loadMore]);
 
   // Handlers
   const handleAddNew = useCallback(() => {
@@ -336,16 +353,10 @@ const Measurements = () => {
       enablePagination: false, // Backend pagination ishlatiladi
       onSortChange: (newSorts) => {
         setSorts(newSorts);
-        setPage(0);
       },
     }),
     [modifiedRows, editingData, handleCellEdit, handleSave, handleCancel]
   );
-
-  // Handle filter changes - reset page
-  const handleFilterChange = useCallback(() => {
-    setPage(0);
-  }, []);
 
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
@@ -356,17 +367,7 @@ const Measurements = () => {
     }
   );
 
-  // Loading state
-  if (loading && units.length === 0) {
-    return (
-      <div className="w-full h-96 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Юкланмоқда...</p>
-        </div>
-      </div>
-    );
-  }
+
 
   // Error state
   if (error && units.length === 0) {
@@ -398,7 +399,6 @@ const Measurements = () => {
               value={searchText}
               onChange={(e) => {
                 setSearchText(e.target.value);
-                handleFilterChange();
               }}
               className="pl-10"
             />
@@ -423,7 +423,15 @@ const Measurements = () => {
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
+      <div className="flex-1 overflow-auto relative" style={{ height: tableHeight }}>
+        {loading && units.length === 0 ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+              <p className="text-gray-600 text-sm">Юкланмоқда...</p>
+            </div>
+          </div>
+        ) : null}
         <DataTable
           data={displayData}
           config={tableConfig}
@@ -446,6 +454,14 @@ const Measurements = () => {
           onCellEdit={handleCellEdit}
           currentSorts={sorts}
         />
+        {/* Infinite scroll sentinel */}
+        <div ref={sentinelRef} className="h-6 shrink-0">
+          {loadingMore && (
+            <div className="flex items-center justify-center py-3 text-sm text-gray-500">
+              Юкланмоқда...
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Delete Dialogs */}

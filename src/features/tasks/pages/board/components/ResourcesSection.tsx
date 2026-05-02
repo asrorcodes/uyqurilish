@@ -330,7 +330,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                       : "bg-gray-200 text-gray-600"
                   }`}
                 >
-                  <Package className="w-4 h-4" /> Resurs so'rash (
+                  <Package className="w-4 h-4" /> Ресурс сўраш (
                   {selectedIds.length})
                 </Button>
               )}
@@ -352,15 +352,15 @@ export const ResourcesSection = memo(function ResourcesSection({
                       disabled={isWarehouseman && isFinished}
                     >
                       <Plus size={14} className="mr-1" />
-                      Resurs qo'shish
+                      Ресурс қўшиш
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
-                    className="w-[400px] p-0 max-h-[400px]"
+                    className="w-[340px] sm:w-[380px] md:w-[420px] lg:w-[480px] xl:w-[540px] 2xl:w-[700px] p-0 max-h-[360px] sm:max-h-[380px] md:max-h-[420px] lg:max-h-[460px] xl:max-h-[500px] 2xl:max-h-[540px]"
                     align="start"
                     onWheel={(e) => e.stopPropagation()}
                   >
-                    <div className="flex flex-col max-h-[400px]">
+                    <div className="flex flex-col max-h-[360px] sm:max-h-[380px] md:max-h-[420px] lg:max-h-[460px] xl:max-h-[500px] 2xl:max-h-[540px]">
                       <div className="p-2 border-b flex-shrink-0 bg-white z-10">
                         <Input
                           placeholder="Ресурсларни қидиринг..."
@@ -372,10 +372,9 @@ export const ResourcesSection = memo(function ResourcesSection({
                         />
                       </div>
                       <div
-                        className="overflow-y-auto overflow-x-hidden"
+                        className="overflow-y-auto overflow-x-hidden max-h-[240px] sm:max-h-[260px] md:max-h-[300px] lg:max-h-[340px] xl:max-h-[380px] 2xl:max-h-[420px]"
                         onScroll={handlePopoverScroll}
                         style={{
-                          maxHeight: "280px",
                           minHeight: 0,
                           WebkitOverflowScrolling: "touch",
                         }}

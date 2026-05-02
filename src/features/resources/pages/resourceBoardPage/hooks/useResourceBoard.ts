@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -223,13 +223,16 @@ export const useResourceBoard = (
     [loadingItemsMap]
   );
 
+  const archivedRefetchRef = useRef(archivedQuery.refetch);
+  archivedRefetchRef.current = archivedQuery.refetch;
+
   const fetchArchivedRequisitions = useCallback(async () => {
       if (!setArchivedRequisitions || !setTotalArchivedCount) return;
-      const res = await archivedQuery.refetch();
+      const res = await archivedRefetchRef.current();
       if (res.error) {
         console.error('Error loading archived resource requisitions:', res.error);
       }
-    }, [archivedQuery, setArchivedRequisitions, setTotalArchivedCount]);
+    }, [setArchivedRequisitions, setTotalArchivedCount]);
 
   return {
     refreshRequisitions,

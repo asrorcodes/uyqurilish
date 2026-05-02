@@ -1,5 +1,4 @@
 import { memo, useMemo } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -81,17 +80,7 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
         {isForeman
-          ? status === "IN_PROGRESS" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onStatusChange("COMPLETED")}
-                disabled={statusChanging}
-                className="h-8 px-3 text-sm font-medium rounded-md border bg-blue-100 text-blue-700 hover:bg-yellow-100 hover:text-yellow-700 hover:border-yellow-200 border-blue-200"
-              >
-                {statusChanging ? "..." : "Кутилмоқда га ўтказиш"}
-              </Button>
-            )
+          ? null
           : permissions?.isUpdateChildStatus &&
             status &&
             status !== "ARCHIVED" &&

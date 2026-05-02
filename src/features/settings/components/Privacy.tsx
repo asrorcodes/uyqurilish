@@ -442,7 +442,7 @@ const Privacy = () => {
       <ConfirmDialog
         open={deleteDialog.open && deleteDialog.type === 'single'}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
-        onConfirm={() => deleteDialog.id && handleDelete(deleteDialog.id)}
+        onConfirm={async () => { if (deleteDialog.id) handleDelete(deleteDialog.id); }}
         title="Rolni o'chirish"
         description="Haqiqatan ham bu rolni o'chirmoqchimisiz?"
       />
