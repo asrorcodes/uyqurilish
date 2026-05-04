@@ -2,8 +2,6 @@
  * Instrumentlar jadvali – ustunlar va harakatlar (DataTableConfig).
  */
 import { useMemo } from "react";
-import { Input } from "@/components/ui/input";
-import { EditableCombobox } from "@/components/common/editable-combobox";
 import { Star, Eye, Upload } from "lucide-react";
 import type { DataTableConfig } from "@/components/common/data-table/types";
 import type {
@@ -55,9 +53,7 @@ export function useInstrumentTableConfig(
     canRequestResource = false,
     editingId,
     editingData,
-    setEditingData,
     newInstrument,
-    setNewInstrument,
     errors,
     unitOptions,
     handleFavoriteToggle,
@@ -146,42 +142,8 @@ export function useInstrumentTableConfig(
           id: "materialType",
           label: "Инструмент номи",
           accessor: "materialType",
-          width: 15,
+          width: 30,
           sortable: false,
-          render: (v: unknown, row: InstrumentItem) => {
-            const isNew = (row as any).id === "new";
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew)
-              return (
-                <Input
-                  value={newInstrument.name}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setNewInstrument({ ...newInstrument, name: e.target.value })
-                  }
-                  className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                  placeholder="Инструмент номи"
-                />
-              );
-            if (isEditing)
-              return (
-                <Input
-                  value={editingData?.name ?? ""}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setEditingData({ ...editingData!, name: e.target.value })
-                  }
-                  className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                />
-              );
-            const str = String(v ?? "");
-            return (
-              <div className="px-2 py-0.5" title={str}>
-                {str.slice(0, 30)}
-                {str.length > 30 ? "..." : ""}
-              </div>
-            );
-          },
         },
         {
           id: "unit",
@@ -189,35 +151,6 @@ export function useInstrumentTableConfig(
           accessor: "unit",
           width: 10,
           sortable: false,
-          render: (_v: unknown, row: InstrumentItem) => {
-            const isNew = (row as any).id === "new";
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew)
-              return (
-                <EditableCombobox
-                  value={newInstrument.unit || ""}
-                  options={unitOptions}
-                  onChange={(value) =>
-                    setNewInstrument({ ...newInstrument, unit: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            if (isEditing)
-              return (
-                <EditableCombobox
-                  value={editingData?.unit ?? ""}
-                  options={unitOptions}
-                  onChange={(value) =>
-                    setEditingData({ ...editingData!, unit: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            return <div className="px-2 py-0.5">{(row as any).unit}</div>;
-          },
         },
         {
           id: "planAmount",
@@ -233,7 +166,10 @@ export function useInstrumentTableConfig(
           accessor: "unitPrice" as keyof InstrumentItem,
           width: 10,
           sortable: true,
-          visible: user?.roles?.some((r) => ["PTO", "ADMIN", "SUPPLIER"].includes(r)) ?? false,
+          visible:
+            user?.roles?.some((r) =>
+              ["PTO", "ADMIN", "SUPPLIER"].includes(r),
+            ) ?? false,
           render: NUM_CELL,
         },
         {
@@ -282,11 +218,6 @@ export function useInstrumentTableConfig(
           accessor: "comment" as keyof InstrumentItem,
           width: 12,
           sortable: false,
-          render: (v: unknown) => (
-            <div className="px-2 py-0.5 text-sm text-gray-700 max-w-[200px] truncate" title={v != null ? String(v) : undefined}>
-              {v != null && String(v).trim() !== "" ? String(v) : "—"}
-            </div>
-          ),
         },
       ],
       actions: [],
