@@ -180,7 +180,13 @@ export const TransactionDialog = ({
     // Prepare payload
     const payload: any = {
       type: transactionType,
-      date: new Date(dateTime).toISOString(),
+      date: dateTime ? (() => {
+        const offset = -new Date().getTimezoneOffset();
+        const sign = offset >= 0 ? "+" : "-";
+        const pad = (num: number) => String(num).padStart(2, "0");
+        const offsetStr = `${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
+        return `${dateTime}:00${offsetStr}`;
+      })() : new Date().toISOString(),
       comment: notes.trim() || null,
       amount: amount,
       moneyTypeId: moneyTypeId,
