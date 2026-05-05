@@ -367,9 +367,9 @@ function F3FormaPanel({
               </Button>
               <Button
                 type="button"
-                className="bg-[#635bff] hover:bg-[#5548e6] text-white"
+                className="bg-[#635bff] hover:bg-[#5548e6] text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#635bff]"
                 onClick={handleUpload}
-                disabled={uploading}
+                disabled={uploading || selectedFiles.length === 0 || !amount || !date}
               >
                 {uploading ? (
                   <>
@@ -377,7 +377,7 @@ function F3FormaPanel({
                     Юкланмоқда...
                   </>
                 ) : (
-                  "Юбориш"
+                  "Қўшиш"
                 )}
               </Button>
             </div>
