@@ -213,7 +213,7 @@ export const RequisitionCard = memo(function RequisitionCard({
                 <Archive className="size-4 text-amber-600 group-hover:text-amber-700" />
               </button>
             )}
-            {requisition.status === "REQUEST" && (isAdmin || isWarehouseman) && onDelete && (
+            {(isAdmin || (requisition.status === "REQUEST" && isWarehouseman)) && onDelete && (
               <button
                 onClick={handleDelete}
                 className="p-1.5 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
