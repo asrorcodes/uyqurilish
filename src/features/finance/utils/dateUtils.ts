@@ -1,43 +1,48 @@
 /**
  * ISO string ni datetime-local input uchun format qilish
+ * Backenddan kelgan vaqtni o'zgartirmasdan, boricha ko'rsatamiz
  */
 export const toLocalInputValue = (iso?: string): string => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const tzOffset = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - tzOffset * 60_000);
-  return local.toISOString().slice(0, 16);
+  if (!iso || iso.length < 16) return "";
+  // "YYYY-MM-DDTHH:mm" qismini qirqib olamiz
+  return iso.substring(0, 16);
 };
 
 /**
- * ISO string ni lokal vaqtga o'girib, formatlangan string qaytarish
+ * ISO string ni lokal vaqtga o'girmasdan, matn qanday kelsa shunday formatlangan string qaytarish
  */
 export const formatDateTime = (iso?: string): string => {
-  if (!iso) return "-";
+  if (!iso || iso.length < 16) return "-";
   
-  const utcDate = new Date(iso);
-  const tzOffsetMin = utcDate.getTimezoneOffset();
-  const localDate = new Date(utcDate.getTime() - tzOffsetMin * 60_000);
+  // iso misoli: "2025-11-15T08:42:00.000Z" yoki "2025-11-15T08:42:00+05:00"
+  const year = iso.substring(0, 4);
+  const monthNum = parseInt(iso.substring(5, 7), 10);
+  const day = iso.substring(8, 10);
+  const hours = iso.substring(11, 13);
+  const minutes = iso.substring(14, 16);
   
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const year = localDate.getFullYear();
-  const month = months[localDate.getMonth()];
-  const day = localDate.getDate();
-  const hours = String(localDate.getHours()).padStart(2, '0');
-  const minutes = String(localDate.getMinutes()).padStart(2, '0');
+  const month = months[monthNum - 1];
   
-  return `${day} ${month} ${year} ${hours}:${minutes}`;
+  return `${parseInt(day, 10)} ${month} ${year} ${hours}:${minutes}`;
 };
 
 /**
- * Yangi transaction uchun default date yaratish
+ * Yangi transaction uchun joriy vaqtni offset bilan yaratish
  */
 export const getDefaultTransactionDate = (): string => {
   const now = new Date();
-  now.setSeconds(0, 0);
-  const localForInput = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
-  return new Date(localForInput).toISOString();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  
+  const offset = -now.getTimezoneOffset();
+  const sign = offset >= 0 ? "+" : "-";
+  const pad = (num: number) => String(num).padStart(2, "0");
+  const offsetStr = `${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
+  
+  return `${year}-${month}-${day}T${hours}:${minutes}:00${offsetStr}`;
 };
 

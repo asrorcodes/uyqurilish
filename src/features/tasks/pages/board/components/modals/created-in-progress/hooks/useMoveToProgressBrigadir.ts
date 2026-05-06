@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useBrigadirs } from "../../../../../work-plan/hooks/useWorkPlan";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
@@ -37,6 +38,7 @@ export function useMoveToProgressBrigadir({
   setBossId,
 }: UseMoveToProgressBrigadirParams) {
   const toast = useAppToast();
+  const queryClient = useQueryClient();
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState("");
   const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
@@ -107,7 +109,8 @@ export function useMoveToProgressBrigadir({
         ...defaultNewBrigadirData,
         buildingIds: buildingId ? [buildingId] : [],
       });
-      await refetchBrigadirs();
+      // Hamma brigadirlar keshlangan ro'yxatini yangilashga majbur qilamiz
+      await queryClient.invalidateQueries({ queryKey: ["workPlan", "brigadirs"] });
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       toast.error(
@@ -122,7 +125,7 @@ export function useMoveToProgressBrigadir({
     chiefRole,
     buildingId,
     toast,
-    refetchBrigadirs,
+    queryClient,
     setBossId,
   ]);
 

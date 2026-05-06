@@ -805,7 +805,7 @@ export function DataTable<
                                       ? ""
                                       : String(row[col.accessor])
                                   }
-                                  className={`px-2 py-1 min-h-[10px] flex items-center truncate ${
+                                  className={`w-full px-2 py-1 min-h-[10px] truncate ${
                                     isEditable
                                       ? "cursor-text hover:bg-blue-50"
                                       : ""
@@ -814,9 +814,9 @@ export function DataTable<
                                   {row[col.accessor] !== null &&
                                   row[col.accessor] !== undefined &&
                                   String(row[col.accessor]).trim() !== "" ? (
-                                    String(row[col.accessor]).slice(0, 25)
+                                    String(row[col.accessor])
                                   ) : (
-                                    <span className="text-gray-400 italic">
+                                    <span className="text-gray-400 italic text-sm">
                                       Бўш
                                     </span>
                                   )}

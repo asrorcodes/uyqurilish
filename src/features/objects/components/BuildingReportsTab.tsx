@@ -586,9 +586,6 @@ function ReportBody({
               emptyText="F3 ҳужжатлари йўқ"
               valueClassName="text-left font-semibold text-emerald-700"
             />
-            <p className="border-t border-[#b8e4d8] px-3 py-1.5 text-xs text-gray-500">
-              Ҳужжатлар сони: {data.ptoF3.total}
-            </p>
           </CardContent>
         </Card>
 
