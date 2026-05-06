@@ -16,7 +16,7 @@ const BOARD_STALE_MS = 3 * 60 * 1000;
 const BOARD_GC_MS = 15 * 60 * 1000;
 const CATEGORIES_STALE_MS = 30 * 60 * 1000;
 const CATEGORIES_GC_MS = 60 * 60 * 1000;
-const MAX_INFINITE_PAGES = 8;
+const MAX_INFINITE_PAGES = 50;
 
 // Query keys (WAREHOUSEMAN / FOREMAN uchun alohida cache - status mapping boshqacha)
 export const boardDataKeys = {
@@ -395,22 +395,39 @@ export const useBoardDataQuery = (
     retry: 1,
   });
 
-  // Infinite scroll: barcha yuklangan sahifalarni birlashtirish
-  const created = useMemo(
-    () => createdInfiniteQuery.data?.pages.flatMap((p) => p.data) ?? [],
-    [createdInfiniteQuery.data],
-  );
+  // Infinite scroll: barcha yuklangan sahifalarni birlashtirish va takroriy IDlarni o'chirish
+  const created = useMemo(() => {
+    const all = createdInfiniteQuery.data?.pages.flatMap((p) => p.data) ?? [];
+    const seen = new Set<string>();
+    return all.filter((w) => {
+      const idStr = String(w.id);
+      if (!w.id || seen.has(idStr)) return false;
+      seen.add(idStr);
+      return true;
+    });
+  }, [createdInfiniteQuery.data]);
 
-  const inProgress = useMemo(
-    () =>
-      inProgressInfiniteQuery.data?.pages.flatMap((p) => p.inProgress) ?? [],
-    [inProgressInfiniteQuery.data],
-  );
+  const inProgress = useMemo(() => {
+    const all = inProgressInfiniteQuery.data?.pages.flatMap((p) => p.inProgress) ?? [];
+    const seen = new Set<string>();
+    return all.filter((w) => {
+      const idStr = String(w.id);
+      if (!w.id || seen.has(idStr)) return false;
+      seen.add(idStr);
+      return true;
+    });
+  }, [inProgressInfiniteQuery.data]);
 
-  const finished = useMemo(
-    () => finishedInfiniteQuery.data?.pages.flatMap((p) => p.finished) ?? [],
-    [finishedInfiniteQuery.data],
-  );
+  const finished = useMemo(() => {
+    const all = finishedInfiniteQuery.data?.pages.flatMap((p) => p.finished) ?? [];
+    const seen = new Set<string>();
+    return all.filter((w) => {
+      const idStr = String(w.id);
+      if (!w.id || seen.has(idStr)) return false;
+      seen.add(idStr);
+      return true;
+    });
+  }, [finishedInfiniteQuery.data]);
 
   const active = useMemo(
     () => ({ inProgress, finished }),
