@@ -6,7 +6,7 @@ const STORAGE_KEY = "board-selected-category-ids";
  * Доскада категория фильтри: танланган категория ID лар ва localStorage синхронизацияси.
  * Категориялар юклангач сақланган ID ларни тиклаш ёки барча категорияни танлаш.
  */
-export function useBoardCategoryFilter(categories: { id: number }[]) {
+export function useBoardCategoryFilter(_categories: { id: number }[]) {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [categoryFilterInitialized, setCategoryFilterInitialized] =
     useState(false);
@@ -18,15 +18,16 @@ export function useBoardCategoryFilter(categories: { id: number }[]) {
       if (stored) {
         const parsed = JSON.parse(stored) as number[];
         if (Array.isArray(parsed) && parsed.length > 0) {
+          // Kategoriya ma'lumotlari hali yuklanmagan bo'lishi mumkin,
+          // shuning uchun barcha ID larni saqlab turamiz.
           setSelectedCategoryIds(parsed);
-          setCategoryFilterInitialized(true);
         }
       }
     } catch (error) {
-      console.error(
-        "Error reading selected category IDs from localStorage:",
-        error,
-      );
+      console.error("Error reading selected category IDs:", error);
+    } finally {
+      // Har qanday holatda ham initsializatsiya qilinganligini belgilaymiz
+      setCategoryFilterInitialized(true);
     }
   }, []);
 
@@ -42,36 +43,12 @@ export function useBoardCategoryFilter(categories: { id: number }[]) {
         window.localStorage.removeItem(STORAGE_KEY);
       }
     } catch (error) {
-      console.error(
-        "Error saving selected category IDs to localStorage:",
-        error,
-      );
+      console.error("Error saving selected category IDs:", error);
     }
   }, [selectedCategoryIds, categoryFilterInitialized]);
 
-  useEffect(() => {
-    if (!categoryFilterInitialized || !categories?.length) return;
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored) as number[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const validIds = parsed.filter((id) =>
-            categories.some((c) => c.id === id),
-          );
-          if (validIds.length > 0) {
-            setSelectedCategoryIds(validIds);
-            setCategoryFilterInitialized(true);
-            return;
-          }
-        }
-      } catch (error) {
-        console.error("Error parsing stored category IDs:", error);
-      }
-    }
-    setSelectedCategoryIds(categories.map((c) => c.id));
-    setCategoryFilterInitialized(true);
-  }, [categories, categoryFilterInitialized]);
+  // Uchinchi useEffect kerak emas, chunki biz default holatda [] bo'lishini xohlaymiz
+  // va [] bo'lsa barchasini ko'rsatadi.
 
   const handleCategoryFilterChange = useCallback((categoryIds: number[]) => {
     setSelectedCategoryIds(categoryIds);

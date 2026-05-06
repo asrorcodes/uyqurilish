@@ -160,11 +160,15 @@ export const KanbanBoard = memo(
       const selectedNames = new Set(
         categories
           .filter((c) => selectedCategoryIds.includes(c.id))
-          .map((c) => c.name),
+          .map((c) => (c.name || "").trim().toLowerCase()),
       );
 
-      // BoardWorkItem dagi categoryName bilan solishtiramiz
-      return created.filter((w) => selectedNames.has(w.categoryName));
+      // BoardWorkItem dagi categoryName bilan solishtiramiz (case-insensitive va trim qilingan holda)
+      // Eslatma: boardApi.ts da workCategory -> categoryName ga o'giriladi, lekin ehtiyot shart workCategory ni ham tekshiramiz.
+      return created.filter((w) => {
+        const catName = w.categoryName || (w as any).workCategory || "";
+        return selectedNames.has(catName.trim().toLowerCase());
+      });
     }, [created, categories, selectedCategoryIds]);
 
     // Memoize column data mapping
@@ -227,7 +231,7 @@ export const KanbanBoard = memo(
 
             return (
               <KanbanColumn
-                key={status}
+                key={`${status}-${selectedCategoryIds.join(",")}`}
                 color={color}
                 status={status}
                 title={displayTitle}

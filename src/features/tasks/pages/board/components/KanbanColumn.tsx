@@ -477,13 +477,7 @@ export const KanbanColumn = memo(
                         Категориялар филтри
                       </h3>
                     </div>
-                    <div
-                      className="max-h-[300px] overflow-y-auto"
-                      onWheel={(e) => {
-                        // Dialog umumiy scrollini to'xtatib, faqat shu ro'yxatda scroll bo'lishi uchun
-                        e.stopPropagation();
-                      }}
-                    >
+                    <div className="max-h-[300px] overflow-y-auto overscroll-contain">
                       {categories.map((category) => {
                         // selectedCategoryIds bo'sh bo'lsa, UI'da hech biri tanlanmagan bo'lib ko'rinadi,
                         // lekin KanbanBoard ichida filter qo'llanmaydi (hamma ko'rinadi)
@@ -536,9 +530,8 @@ export const KanbanColumn = memo(
                       <div className="p-3 border-t">
                         <button
                           onClick={() => {
-                            // \"Тозалаш\" bosilganda: barcha kategoriyalarni qayta tanlash
-                            const allIds = categories.map((c) => c.id);
-                            onCategoryFilterChange(allIds);
+                            // "Тозалаш" bosilganda: filterlarni tozalash (bo'sh massiv)
+                            onCategoryFilterChange([]);
                           }}
                           className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
                         >

@@ -73,7 +73,7 @@ const InventoryHistoryPage = () => {
         id: "date",
         label: "Сана",
         accessor: "date",
-        width: 8,
+        width: 10,
         sortable: true,
         editable: false,
         render: (value: string) => (
@@ -89,17 +89,9 @@ const InventoryHistoryPage = () => {
         id: "resourceType",
         label: "Товар номи",
         accessor: "resourceType",
-        width: 18,
+        width: 30,
         sortable: false,
         editable: false,
-        render: (value: string) => (
-          <div
-            className="truncate max-w-[240px] font-medium text-gray-900"
-            title={value || ""}
-          >
-            {value || "-"}
-          </div>
-        ),
       },
       {
         id: "code",

@@ -101,7 +101,11 @@ export const useFinanceTableConfig = ({
                 onChange={(e) => {
                   const d = new Date(e.target.value);
                   d.setSeconds(0, 0);
-                  onCellEdit(row.id, "date", d.toISOString());
+                  const offset = -d.getTimezoneOffset();
+                  const sign = offset >= 0 ? "+" : "-";
+                  const pad = (num: number) => String(num).padStart(2, "0");
+                  const offsetStr = `${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
+                  onCellEdit(row.id, "date", `${e.target.value}:00${offsetStr}`);
                 }}
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
