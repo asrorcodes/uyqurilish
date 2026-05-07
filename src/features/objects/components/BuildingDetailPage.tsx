@@ -850,6 +850,8 @@ const BuildingDetailPage = () => {
                 contractNumber: data.contractNumber || null,
                 startedDate: data.startedDate || null,
                 endedDate: data.endedDate || null,
+                floorCount: data.floorCount,
+                comment: data.comment,
               };
               await updateBuildingSection(editingSection.id, updateData);
               toast.success("Муваффақиятли", "Bo'lim yangilandi");
@@ -863,6 +865,8 @@ const BuildingDetailPage = () => {
                 contractNumber: data.contractNumber || null,
                 startedDate: data.startedDate || null,
                 endedDate: data.endedDate || null,
+                floorCount: data.floorCount,
+                comment: data.comment,
               };
               await createBuildingSection(createData);
               toast.success("Муваффақиятли", "Bo'lim qo'shildi");

@@ -278,6 +278,22 @@ export const BuildingSectionCard = ({
                 }) || "0"}
               </span>
             </div>
+            {section.contractNumber && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-500">Шартнома рақами:</span>
+                <span className="font-medium text-gray-900">
+                  {section.contractNumber}
+                </span>
+              </div>
+            )}
+            {section.floorCount !== null && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-500">Қаватлар сони:</span>
+                <span className="font-medium text-gray-900">
+                  {section.floorCount}
+                </span>
+              </div>
+            )}
             <div className="flex items-center justify-between text-sm">
               <span className="text-gray-500">Бошланиш:</span>
               <span className="font-medium text-gray-900">

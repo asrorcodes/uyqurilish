@@ -23,6 +23,8 @@ interface BuildingSectionDialogProps {
     contractNumber: string | null;
     startedDate: string | null;
     endedDate: string | null;
+    floorCount: number | null;
+    comment: string | null;
   }) => Promise<{ success: boolean; error?: string }>;
   onDelete?: (id: number) => Promise<{ success: boolean; error?: string }>;
   section?: BuildingSection | null;
@@ -42,6 +44,9 @@ export const BuildingSectionDialog = ({
   const [moneyTypeId, setMoneyTypeId] = useState<number | null>(null);
   const [startedDate, setStartedDate] = useState("");
   const [endedDate, setEndedDate] = useState("");
+  const [contractNumber, setContractNumber] = useState("");
+  const [floorCount, setFloorCount] = useState<number | null>(null);
+  const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -59,12 +64,18 @@ export const BuildingSectionDialog = ({
       );
       setStartedDate(section.startDate || "");
       setEndedDate(section.endDate || "");
+      setContractNumber(section.contractNumber || "");
+      setFloorCount(section.floorCount || null);
+      setComment(section.comment || "");
     } else {
       setName("");
       setTotalValue(null);
       setMoneyTypeId(null);
       setStartedDate("");
       setEndedDate("");
+      setContractNumber("");
+      setFloorCount(null);
+      setComment("");
     }
     setConfirmDelete(false);
   }, [section, open, moneyTypes]);
@@ -80,9 +91,11 @@ export const BuildingSectionDialog = ({
         name: name.trim(),
         totalValue,
         moneyTypeId,
-        contractNumber: null,
+        contractNumber: contractNumber || null,
         startedDate: startedDate || null,
         endedDate: endedDate || null,
+        floorCount,
+        comment: comment.trim() || null,
       });
 
       if (result.success) {
@@ -136,6 +149,32 @@ export const BuildingSectionDialog = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
+              <Label htmlFor="contractNumber">Шартнома рақами</Label>
+              <Input
+                id="contractNumber"
+                value={contractNumber}
+                onChange={(e) => setContractNumber(e.target.value)}
+                placeholder="Шартнома рақами"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="floorCount">Қаватлар сони</Label>
+              <Input
+                id="floorCount"
+                type="number"
+                value={floorCount || ""}
+                onChange={(e) =>
+                  setFloorCount(e.target.value ? Number(e.target.value) : null)
+                }
+                placeholder="Қаватлар сони"
+                className="mt-1"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
               <Label htmlFor="totalValue">Ўмумий сумма</Label>
               <FormattedNumberInput
                 value={totalValue || 0}
@@ -177,6 +216,17 @@ export const BuildingSectionDialog = ({
                 className="mt-1"
               />
             </div>
+          </div>
+
+          <div>
+            <Label htmlFor="comment">Изоҳ</Label>
+            <Input
+              id="comment"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Изоҳ қолдиринг..."
+              className="mt-1"
+            />
           </div>
         </div>
 

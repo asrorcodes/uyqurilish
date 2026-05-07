@@ -20,6 +20,8 @@ export interface BuildingSectionCreateRequest {
   contractNumber: string | null;
   startedDate: string | null; // YYYY-MM-DD format
   endedDate: string | null; // YYYY-MM-DD format
+  floorCount: number | null;
+  comment: string | null;
 }
 
 export interface BuildingSectionUpdateRequest {
@@ -30,6 +32,8 @@ export interface BuildingSectionUpdateRequest {
   contractNumber: string | null;
   startedDate: string | null;
   endedDate: string | null;
+  floorCount: number | null;
+  comment: string | null;
 }
 
 // Barcha bo'limlarni olish

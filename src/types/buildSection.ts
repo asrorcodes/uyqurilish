@@ -15,6 +15,7 @@ export interface BuildingSection {
   difference: number;
   completionPercent: number;
   comment: string | null;
+  floorCount: number | null;
   imageUrl: string | null;
   images: File[]
   files: File[]
