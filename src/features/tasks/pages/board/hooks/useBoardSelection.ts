@@ -17,6 +17,8 @@ export interface UseBoardSelectionParams {
   ) => Promise<void>;
   /** "Пул сўраш" босилганда модални очиш учун (танлов бўлса) */
   onOpenRequestMoneyModal: () => void;
+  /** "Аналитика" босилганда модални очиш учун (танланган ишлар бўйича) */
+  onOpenAnalyticsModal: () => void;
   /** FOREMAN: Жараёнда устунда Yakunlash → PENDING статусига ўзгартириш */
   isForeman?: boolean;
   /** ADMIN: FOREMAN bilan birga Жараёнда + Якунланди aralash tanlash */
@@ -34,6 +36,7 @@ export function useBoardSelection({
   refetch,
   handleStatusChangeApi: _handleStatusChangeApi,
   onOpenRequestMoneyModal,
+  onOpenAnalyticsModal,
   isForeman = false,
   isAdmin = false,
 }: UseBoardSelectionParams) {
@@ -210,6 +213,14 @@ export function useBoardSelection({
     onOpenRequestMoneyModal();
   }, [selectedWorks.length, toast, onOpenRequestMoneyModal]);
 
+  const handleAnalytics = useCallback(() => {
+    if (selectedWorks.length === 0) {
+      toast.error("Хатолик", "Ишлар танланмаган");
+      return;
+    }
+    onOpenAnalyticsModal();
+  }, [selectedWorks.length, toast, onOpenAnalyticsModal]);
+
   const handleRequestMoneySuccess = useCallback(() => {
     setSelectedWorkIds([]);
     setSelectedStatus(null);
@@ -311,11 +322,18 @@ export function useBoardSelection({
   const handleCompleteSelectedRef = useRef(handleCompleteSelected);
   const handleArchiveSelectedRef = useRef(handleArchiveSelected);
   const handleRequestMoneyRef = useRef(handleRequestMoney);
+  const handleAnalyticsRef = useRef(handleAnalytics);
   useEffect(() => {
     handleCompleteSelectedRef.current = handleCompleteSelected;
     handleArchiveSelectedRef.current = handleArchiveSelected;
     handleRequestMoneyRef.current = handleRequestMoney;
-  }, [handleCompleteSelected, handleArchiveSelected, handleRequestMoney]);
+    handleAnalyticsRef.current = handleAnalytics;
+  }, [
+    handleCompleteSelected,
+    handleArchiveSelected,
+    handleRequestMoney,
+    handleAnalytics,
+  ]);
 
   useEffect(() => {
     const header = boardHeaderRef.current;
@@ -324,6 +342,7 @@ export function useBoardSelection({
         onComplete: () => handleCompleteSelectedRef.current(),
         onArchive: () => handleArchiveSelectedRef.current(),
         onRequestMoney: () => handleRequestMoneyRef.current(),
+        onAnalytics: () => handleAnalyticsRef.current(),
       });
     }
   }, []);
@@ -338,6 +357,7 @@ export function useBoardSelection({
     handleCompleteSelected,
     handleArchiveSelected,
     handleRequestMoney,
+    handleAnalytics,
     handleRequestMoneySuccess,
   };
 }

@@ -98,9 +98,9 @@ function formatNumberWithDecimalsLocal(value: number): string {
 export const DetailsSidebar = memo(function DetailsSidebar({
   fetching,
   buildingId,
-  buildingSectionId,
-  buildings,
-  buildingSection,
+  buildingSectionId: _buildingSectionId,
+  buildings: _buildings,
+  buildingSection: _buildingSection,
   categoryName: _categoryName,
   unit,
   amount,
@@ -150,21 +150,13 @@ export const DetailsSidebar = memo(function DetailsSidebar({
     work.amount ??
     0;
 
-  const buildingName =
-    workOrderDetail?.buildingName ||
-    work.buildingName ||
-    buildings.find((b) => b.id === buildingId)?.name ||
-    "Танланмаган";
-
-  const sectionName =
-    (workOrderDetail as any)?.buildingSectionName ||
-    work.buildingSectionName ||
-    buildingSection.find((s) => s.id === buildingSectionId)?.name ||
-    "Танланмаган";
-
   const totalSum =
     (amount || workOrderDetail?.amount || work.amount || 0) *
     (unitPrice || workOrderDetail?.unitPrice || 0);
+
+  const workCode = workOrderDetail?.workCode || work.workCode || "—";
+  const workTypeName =
+    workOrderDetail?.workType || work.workType || "—";
 
   return (
     <div
@@ -184,16 +176,27 @@ export const DetailsSidebar = memo(function DetailsSidebar({
         </h3>
       )}
 
-      {/* Row 1 — Объект номи | Иш миқдори | Бирлик нархи | Умумий сумма */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div>
-          <div className="text-xs text-gray-600 mb-1">
-            Объект номи <span className="text-red-500">*</span>
-          </div>
-          <div className="text-sm font-medium text-gray-900 truncate">
-            {buildingName}
-          </div>
+      {/* Row 0 — Иш коди + Иш номи (компакт битта картада) */}
+      {(workCode !== "—" || workTypeName !== "—") && (
+        <div className="flex items-center gap-3 px-3 py-2 rounded-md border border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+          {workCode !== "—" && (
+            <span className="font-mono text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-1 rounded shrink-0">
+              {workCode}
+            </span>
+          )}
+          {workTypeName !== "—" && (
+            <span
+              className="text-base font-semibold text-gray-900 truncate flex-1 min-w-0"
+              title={workTypeName}
+            >
+              {workTypeName}
+            </span>
+          )}
         </div>
+      )}
+
+      {/* Row 1 — Иш миқдори | Бирлик нархи | Умумий сумма */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>
           <div className="text-xs text-gray-600 mb-1">
             Иш миқдори <span className="text-red-500">*</span>
@@ -232,16 +235,8 @@ export const DetailsSidebar = memo(function DetailsSidebar({
         </div>
       </div>
 
-      {/* Row 2 — Объект бўлими | Бригадир | Бошланиш сана | Тугаш сана */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-        <div>
-          <div className="text-xs text-gray-600 mb-1">
-            Объект бўлими <span className="text-red-500">*</span>
-          </div>
-          <div className="text-sm font-medium text-gray-900 truncate">
-            {sectionName}
-          </div>
-        </div>
+      {/* Row 2 — Бригадир | Бошланиш сана | Тугаш сана | Тэг */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
           <BrigadirSelectField
             open={brigadirOpen}

@@ -81,6 +81,14 @@ interface ActiveBoardApiItem {
 
 // "Яратилди" ustuni uchun query parametrlari
 // Backend bir martalik ID'ларни кутади (buildingId, sectionId, categoryId, bossId)
+/**
+ * "Яратилди" устуни учун progress (workStatus) фильтри.
+ * - `NOT_STARTED` — бошланмаган (0%).
+ * - `IN_PROGRESS` — жараёнда (>0% & <100%).
+ * - `COMPLETED` — якунланган (100%).
+ */
+export type CreatedWorkStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+
 export interface CreatedWorksParams {
   buildingIds?: string[];
   buildingSectionIds?: string[];
@@ -91,6 +99,8 @@ export interface CreatedWorksParams {
   endDate?: string | null;
   page?: number;
   size?: number;
+  /** Прогресс бўйича сервер фильтри: NOT_STARTED / IN_PROGRESS / COMPLETED. */
+  workStatus?: CreatedWorkStatus | null;
 }
 
 // Transform CreatedBoardApiItem to BoardWorkItem
@@ -309,6 +319,7 @@ export const getCreatedWorks = async (
     search,
     startDate,
     endDate,
+    workStatus,
   } = params;
 
   // Query stringni qo'lda yasaymiz, shunda arraylar
@@ -317,6 +328,9 @@ export const getCreatedWorks = async (
   searchParams.append("status", "CREATED");
   searchParams.append("page", String(page));
   searchParams.append("size", String(size));
+  if (workStatus) {
+    searchParams.append("workStatus", workStatus);
+  }
 
   if (buildingIds && buildingIds.length > 0) {
     buildingIds.forEach((id) => {
@@ -1671,4 +1685,84 @@ export const getWorkOrderTags = async (
     params,
   });
   return res.data;
+};
+
+// ============================================================================
+// FLOOR ANALYTICS REPORTS
+// ----------------------------------------------------------------------------
+// GET /works/boards/requires/floors/reports?sectionId={sectionId}
+// Section bo‘yicha qavatlar bo‘yicha bajarilish hisobotini qaytaradi.
+// Strukturani backend dinamik yuboradi, shuning uchun cell turi flexible
+// (id + amount majburiy, qolganlari optional).
+// ============================================================================
+
+export interface FloorReportHeaderItem {
+  /** Required work / order id — column identifier. */
+  requiredWorkId?: number;
+  id?: number;
+  workType?: string;
+  workTypeName?: string;
+  workCode?: string;
+  unit?: string | null;
+  /** Норма (umumiy hajm). */
+  amount?: number;
+  /** Изоҳ — ба'зан backend totalAmount sifatida yuborиши мумкин. */
+  totalAmount?: number;
+}
+
+export interface FloorReportCell {
+  /** Қават ёзуви ID — PUT учун. */
+  id: number;
+  /** Шу катакдаги ҳажм. */
+  amount: number;
+  /** Шу катак учун фоиз (бэкэнд ҳисоблаб юбориши мумкин). */
+  percent?: number;
+  /** Ушбу катакнинг устуни (header) ID си — мослаштириш учун. */
+  requiredWorkId?: number;
+  /** Қават рақами — баъзан матрица қаторида эмас, ҳужайра ичида келади. */
+  floor?: number;
+}
+
+export interface FloorReportRow {
+  /** Қават рақами (1, 2, 3, …). */
+  floor: number;
+  /** Ҳар бир `headers` устунига мос катаклар. */
+  cells: FloorReportCell[];
+}
+
+export interface FloorReportPayload {
+  data: {
+    headers: FloorReportHeaderItem[];
+    matrix: FloorReportRow[];
+  };
+  message: string | null;
+  statusCode: number;
+  metadata: {
+    other?: {
+      sectionId?: number;
+      sectionName?: string;
+    } | null;
+  } | null;
+  time?: string;
+}
+
+export const getFloorsReport = async (
+  sectionId: number,
+): Promise<FloorReportPayload> => {
+  const res = await api.get<FloorReportPayload>(
+    "/works/boards/requires/floors/reports",
+    { params: { sectionId } },
+  );
+  return res.data;
+};
+
+export interface FloorAmountUpdateItem {
+  id: number;
+  amount: number;
+}
+
+export const updateFloorAmounts = async (
+  items: FloorAmountUpdateItem[],
+): Promise<void> => {
+  await api.put("/works/boards/requires/floors", items);
 };

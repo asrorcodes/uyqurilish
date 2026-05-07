@@ -547,6 +547,16 @@ const MainLayout = memo(function MainLayout() {
                           📦 Архивлаш
                         </Button>
                       )}
+                      {boardHeader.onAnalytics && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-gray-300"
+                          onClick={boardHeader.onAnalytics}
+                        >
+                          📊 Аналитика
+                        </Button>
+                      )}
                     </>
                   )}
 
@@ -601,6 +611,16 @@ const MainLayout = memo(function MainLayout() {
                             ✓ Якунлаш
                           </Button>
                         )}
+                      {boardHeader.onAnalytics && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-gray-300"
+                          onClick={boardHeader.onAnalytics}
+                        >
+                          📊 Аналитика
+                        </Button>
+                      )}
                     </>
                   )}
 
@@ -644,6 +664,16 @@ const MainLayout = memo(function MainLayout() {
                                 onClick={boardHeader.onArchive}
                               >
                                 📦 Архивлаш
+                              </Button>
+                            )}
+                            {boardHeader.onAnalytics && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-gray-300"
+                                onClick={boardHeader.onAnalytics}
+                              >
+                                📊 Аналитика
                               </Button>
                             )}
                           </>

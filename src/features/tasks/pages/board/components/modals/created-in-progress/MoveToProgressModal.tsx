@@ -209,11 +209,39 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
         >
           <DialogHeader>
             <DialogTitle className="text-xl truncate">
-              <button className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm mr-2">
-                {" "}
-                {work.categoryName}
-              </button>{" "}
-              {work.workType} ({work.unit})
+              <div className="flex items-center gap-3 flex-wrap">
+                {work.categoryName && (
+                  <span className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm font-medium shrink-0">
+                    {work.categoryName}
+                  </span>
+                )}
+                {work.unit && (
+                  <span className="text-gray-500 text-sm">({work.unit})</span>
+                )}
+                {(buildingName || sectionName) && (
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 border border-gray-200 px-3 py-1.5 text-base font-semibold text-gray-800 shrink-0">
+                    {buildingName && (
+                      <span
+                        className="truncate max-w-[260px]"
+                        title={buildingName}
+                      >
+                        {buildingName}
+                      </span>
+                    )}
+                    {buildingName && sectionName && (
+                      <span className="text-gray-400">/</span>
+                    )}
+                    {sectionName && (
+                      <span
+                        className="truncate max-w-[220px]"
+                        title={sectionName}
+                      >
+                        {sectionName}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
             </DialogTitle>
           </DialogHeader>
 
@@ -241,16 +269,32 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
 
                 {detailsOpen && (
                   <div className="p-4 bg-white space-y-4">
+                    {/* Row 0 — Иш коди + Иш номи (компакт битта картада) */}
+                    {(() => {
+                      const code = workCode || work.workCode || "";
+                      const name = workTypeName || work.workType || "";
+                      if (!code && !name) return null;
+                      return (
+                        <div className="flex items-center gap-3 px-3 py-2 rounded-md border border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+                          {code && (
+                            <span className="font-mono text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-1 rounded shrink-0">
+                              {code}
+                            </span>
+                          )}
+                          {name && (
+                            <span
+                              className="text-base font-semibold text-gray-900 truncate flex-1 min-w-0"
+                              title={name}
+                            >
+                              {name}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
+
                     {/* Row 1 */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                      <div>
-                        <div className="text-xs text-gray-600 mb-1">
-                          Объект номи <span className="text-red-500">*</span>
-                        </div>
-                        <div className="text-sm font-medium text-gray-900 truncate">
-                          {buildingName}
-                        </div>
-                      </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
                         <div className="text-xs text-gray-600 mb-1">
                           Иш миқдори
@@ -313,16 +357,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                     </div>
 
                     {/* Row 2 */}
-                    <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-                      <div>
-                        <div className="text-xs text-gray-600 mb-1">
-                          Объект бўлими <span className="text-red-500">*</span>
-                        </div>
-                        <div className="text-sm font-medium text-gray-900 truncate">
-                          {sectionName}
-                        </div>
-                      </div>
-
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div className={cn("rounded-md")}>
                         {/* <div className="text-xs text-gray-600 mb-1">Бригадир</div> */}
                         {canEditDetails ? (

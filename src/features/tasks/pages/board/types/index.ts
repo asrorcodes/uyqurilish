@@ -80,6 +80,15 @@ export interface BoardResourceItem {
   requiredWorkId: number;
 }
 
+/**
+ * "Яратилди" устуни бўйича progress филтри (API параметри).
+ * - `null`/undefined: барчаси (фильтр йўқ).
+ */
+export type CreatedProgressStatus =
+  | "NOT_STARTED"
+  | "IN_PROGRESS"
+  | "COMPLETED";
+
 export interface BoardFilters {
   search?: string;
   buildingIds?: string[];
@@ -89,6 +98,8 @@ export interface BoardFilters {
   bossId?: string[];
   startDate?: string | null;
   endDate?: string | null;
+  /** "Яратилди" устуни — progress бўйича филтр (API: progressStatus). */
+  progressStatus?: CreatedProgressStatus | null;
 }
 
 export interface MoveToProgressRequest {

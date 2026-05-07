@@ -117,17 +117,10 @@ export const WarehousemanBoardContent = ({
   const baseAmount = amount || workOrderDetail?.amount || work.amount || 0;
   const totalSum = baseAmount * safeUnitPrice;
 
-  const buildingName =
-    workOrderDetail?.buildingName || work.buildingName || "—";
-  const sectionName =
-    (workOrderDetail as any)?.buildingSection ||
-    work.buildingSectionName ||
-    "—";
   const bossName =
     (workOrderDetail as any)?.bossName || (work as any).bossName || "—";
   const start = workOrderDetail?.start || startDate || "";
   const end = workOrderDetail?.end || endDate || "";
-  console.log("work", work);
 
   return (
     <div className="overflow-y-auto">
@@ -154,14 +147,32 @@ export const WarehousemanBoardContent = ({
 
           {detailsOpen && (
             <div className="p-4 bg-white space-y-4">
-              {/* Row 1 — Объект номи | Иш миқдори | Бирлик нархи | Умумий сумма */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <div className="text-xs text-gray-600 mb-1">Объект номи</div>
-                  <div className="text-sm font-medium text-gray-900 truncate">
-                    {buildingName}
+              {/* Row 0 — Иш коди + Иш номи (компакт битта картада) */}
+              {(() => {
+                const code = workOrderDetail?.workCode || work.workCode || "";
+                const name = workOrderDetail?.workType || work.workType || "";
+                if (!code && !name) return null;
+                return (
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-md border border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+                    {code && (
+                      <span className="font-mono text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-1 rounded shrink-0">
+                        {code}
+                      </span>
+                    )}
+                    {name && (
+                      <span
+                        className="text-base font-semibold text-gray-900 truncate flex-1 min-w-0"
+                        title={name}
+                      >
+                        {name}
+                      </span>
+                    )}
                   </div>
-                </div>
+                );
+              })()}
+
+              {/* Row 1 — Иш миқдори | Бирлик нархи | Умумий сумма | Бригадир */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
                   <div className="text-sm font-medium text-gray-900">
@@ -186,24 +197,16 @@ export const WarehousemanBoardContent = ({
                       : "—"}
                   </div>
                 </div>
-              </div>
-
-              {/* Row 2 — Объект бўлими | Бригадир | Бошланиш сана | Тугаш сана */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <div className="text-xs text-gray-600 mb-1">
-                    Объект бўлими
-                  </div>
-                  <div className="text-sm font-medium text-gray-900 truncate">
-                    {sectionName}
-                  </div>
-                </div>
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Бригадир</div>
                   <div className="text-sm font-medium text-gray-900 truncate">
                     {bossName}
                   </div>
                 </div>
+              </div>
+
+              {/* Row 2 — Бошланиш сана | Тугаш сана */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <div className="text-xs text-gray-600 mb-1">
                     Бошланиш сана

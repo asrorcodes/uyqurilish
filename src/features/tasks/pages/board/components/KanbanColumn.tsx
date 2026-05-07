@@ -7,7 +7,14 @@ import {
   type UIEvent,
   type WheelEvent,
 } from "react";
-import { Plus, MoreVertical, Loader2, Archive } from "lucide-react";
+import {
+  Plus,
+  MoreVertical,
+  Loader2,
+  Archive,
+  ChevronDown,
+  Check,
+} from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -16,6 +23,7 @@ import {
 import { KanbanCard } from "./KanbanCard";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import type { WorkCategoryItem } from "@/types/categories";
+import type { CreatedWorkStatus } from "../api/boardApi";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 /** Pastdan shu masofada keyingi sahifa so‘raladi (prefetch — sekinlik kamayadi) */
@@ -41,6 +49,9 @@ interface KanbanColumnProps {
   canDrop?: boolean;
   selectedCategoryIds?: number[];
   onCategoryFilterChange?: (categoryIds: number[]) => void;
+  /** Faqat CREATED ustuni uchun: progress bo‘yicha server filtri. */
+  createdWorkStatus?: CreatedWorkStatus | null;
+  onCreatedWorkStatusChange?: (next: CreatedWorkStatus | null) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
   canArchive?: (work: BoardWorkItem) => boolean;
@@ -80,6 +91,8 @@ export const KanbanColumn = memo(
     canDrop = false,
     selectedCategoryIds = [],
     onCategoryFilterChange,
+    createdWorkStatus = null,
+    onCreatedWorkStatusChange,
     onDuplicate,
     onArchive,
     canArchive,
@@ -112,6 +125,7 @@ export const KanbanColumn = memo(
     const [draggedWorkId, setDraggedWorkId] = useState<number | null>(null);
     const [ghostHeight, setGhostHeight] = useState<number | null>(null);
     const [filterOpen, setFilterOpen] = useState(false);
+    const [workStatusOpen, setWorkStatusOpen] = useState(false);
 
     const handleDragOver = useCallback(
       (e: React.DragEvent) => {
@@ -444,17 +458,104 @@ export const KanbanColumn = memo(
             )}
             {status === "CREATED" &&
               !isWarehouseman &&
+              onCreatedWorkStatusChange &&
+              (() => {
+                const options: Array<{
+                  value: CreatedWorkStatus | null;
+                  label: string;
+                  /** Танланганида триггер дотига ёзиладиган ранг. */
+                  dotCls: string;
+                }> = [
+                  {
+                    value: null,
+                    label: "Барча",
+                    dotCls: "bg-gray-300",
+                  },
+                  {
+                    value: "NOT_STARTED",
+                    label: "Бошланмаган",
+                    dotCls: "bg-gray-700",
+                  },
+                  {
+                    value: "IN_PROGRESS",
+                    label: "Жараёнда",
+                    dotCls: "bg-amber-500",
+                  },
+                  {
+                    value: "COMPLETED",
+                    label: "Якунланган",
+                    dotCls: "bg-emerald-500",
+                  },
+                ];
+                const current =
+                  options.find(
+                    (o) => o.value === (createdWorkStatus ?? null),
+                  ) ?? options[0];
+                return (
+                  <Popover
+                    open={workStatusOpen}
+                    onOpenChange={setWorkStatusOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={(e) => e.stopPropagation()}
+                        className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                        title="Прогресс бўйича фильтр"
+                      >
+                        <span
+                          className={`inline-block h-1.5 w-1.5 rounded-full ${current.dotCls}`}
+                        />
+                        {/* <span className="text-gray-500">Прогресс:</span> */}
+                        <span className="text-gray-800">{current.label}</span>
+                        <ChevronDown className="h-3 w-3 text-gray-400" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-1" align="end">
+                      {options.map((opt) => {
+                        const isActive =
+                          (createdWorkStatus ?? null) === opt.value;
+                        return (
+                          <button
+                            key={String(opt.value)}
+                            type="button"
+                            onClick={() => {
+                              onCreatedWorkStatusChange(opt.value);
+                              setWorkStatusOpen(false);
+                            }}
+                            className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-[12px] transition-colors ${
+                              isActive
+                                ? "bg-gray-100 text-gray-900"
+                                : "text-gray-700 hover:bg-gray-50"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-2 w-2 rounded-full ${opt.dotCls}`}
+                            />
+                            <span className="flex-1">{opt.label}</span>
+                            {isActive && (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </PopoverContent>
+                  </Popover>
+                );
+              })()}
+            {status === "CREATED" &&
+              !isWarehouseman &&
               onCategoryFilterChange && (
-                <span className="ml-1 inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 border border-gray-200 text-[11px] text-gray-600">
+                <span className="ml-1 inline-flex items-center px-2 py-0.5 l  text-[11px] text-gray-600">
                   {selectedCategoryIds.length === 0
-                    ? "Категория: Барча"
+                    ? ""
                     : selectedCategoryIds.length === 1
-                      ? `Категория: ${
+                      ? ` ${
                           categories.find(
                             (c) => c.id === selectedCategoryIds[0],
                           )?.name ?? ""
                         }`
-                      : `Категория: ${selectedCategoryIds.length} та`}
+                      : ` ${selectedCategoryIds.length} та`}
                 </span>
               )}
             {status === "CREATED" &&

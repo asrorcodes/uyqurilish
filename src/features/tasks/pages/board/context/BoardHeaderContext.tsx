@@ -26,10 +26,12 @@ export interface BoardHeaderContextType {
   onComplete?: () => void;
   onArchive?: () => void;
   onRequestMoney?: () => void;
+  onAnalytics?: () => void;
   setActions: (actions: {
     onComplete?: () => void;
     onArchive?: () => void;
     onRequestMoney?: () => void;
+    onAnalytics?: () => void;
   }) => void;
 }
 
@@ -58,6 +60,7 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
     onComplete?: () => void;
     onArchive?: () => void;
     onRequestMoney?: () => void;
+    onAnalytics?: () => void;
   }>({});
 
   const setActions = useCallback(
@@ -65,6 +68,7 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
       onComplete?: () => void;
       onArchive?: () => void;
       onRequestMoney?: () => void;
+      onAnalytics?: () => void;
     }) => {
       setActionsState(newActions);
     },
@@ -91,6 +95,7 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
         onComplete: actions.onComplete,
         onArchive: actions.onArchive,
         onRequestMoney: actions.onRequestMoney,
+        onAnalytics: actions.onAnalytics,
         setActions,
       }}
     >

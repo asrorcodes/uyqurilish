@@ -7,6 +7,7 @@ import {
   updateOrdersOrder,
   deleteCreatedOrder,
   deleteWorkOrder,
+  type CreatedWorkStatus,
 } from "../api/boardApi";
 import type {
   BoardWorkItem,
@@ -18,7 +19,11 @@ import { useAppToast } from "@/components/common/toast";
 import { useBoardDataQuery, boardDataKeys } from "./useBoardDataQuery";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
-export const useBoardData = (filters: BoardFilters, showArchived = false) => {
+export const useBoardData = (
+  filters: BoardFilters,
+  showArchived = false,
+  createdWorkStatus: CreatedWorkStatus | null = null,
+) => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
@@ -50,7 +55,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
     hasMoreActive,
     loadMoreActive,
     loadingMoreActive,
-  } = useBoardDataQuery(filters, showArchived);
+  } = useBoardDataQuery(filters, showArchived, createdWorkStatus);
 
   // Refetch function - React Query refetch'ni chaqiramiz
   const refetch = useCallback(

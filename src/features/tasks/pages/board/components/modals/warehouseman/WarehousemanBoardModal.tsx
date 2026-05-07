@@ -47,33 +47,53 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
         >
           <DialogHeader>
             <DialogTitle className="text-xl truncate">
-              <div className="flex items-center gap-4 flex-wrap">
-                <div className="flex items-center gap-2">
-                  {state.categoryName && (
-                    <span className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm font-medium shrink-0">
-                      {state.categoryName}
-                    </span>
-                  )}
-                  {state.workCode && (
-                    <span className="text-gray-500 font-medium">
-                      {state.workCode}
-                    </span>
-                  )}
-                  {state.workTypeName && (
-                    <span
-                      className="text-gray-900 font-semibold truncate"
-                      title={state.workTypeName}
-                    >
-                      {state.workTypeName.length > 50
-                        ? `${state.workTypeName.slice(0, 50)}...`
-                        : state.workTypeName}
-                    </span>
-                  )}
-                  {state.unit && (
-                    <span className="text-gray-500">({state.unit})</span>
-                  )}
-                </div>
-              </div>
+              {(() => {
+                const buildingName =
+                  state.workOrderDetail?.buildingName ||
+                  work.buildingName ||
+                  "";
+                const sectionName =
+                  state.workOrderDetail?.buildingSection ||
+                  work.buildingSectionName ||
+                  "";
+                return (
+                  <div className="flex items-center gap-3 flex-wrap">
+                    {state.categoryName && (
+                      <span className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm font-medium shrink-0">
+                        {state.categoryName}
+                      </span>
+                    )}
+                    {state.unit && (
+                      <span className="text-gray-500 text-sm">
+                        ({state.unit})
+                      </span>
+                    )}
+                    {(buildingName || sectionName) && (
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 border border-gray-200 px-3 py-1.5 text-base font-semibold text-gray-800 shrink-0">
+                        {buildingName && (
+                          <span
+                            className="truncate max-w-[260px]"
+                            title={buildingName}
+                          >
+                            {buildingName}
+                          </span>
+                        )}
+                        {buildingName && sectionName && (
+                          <span className="text-gray-400">/</span>
+                        )}
+                        {sectionName && (
+                          <span
+                            className="truncate max-w-[220px]"
+                            title={sectionName}
+                          >
+                            {sectionName}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
             </DialogTitle>
           </DialogHeader>
 

@@ -5,6 +5,7 @@ import {
   getArchivedWorks,
   getOrdersByStatus,
   getWorkOrderTags,
+  type CreatedWorkStatus,
 } from "../api/boardApi";
 import type { BoardFilters, BoardWorkItem } from "../types";
 import { getAllWorkCategories } from "@/components/common/work-categories";
@@ -113,6 +114,7 @@ const sortIds = (ids?: string[]) =>
 export const useBoardDataQuery = (
   filters: BoardFilters,
   showArchived = false,
+  createdWorkStatus: CreatedWorkStatus | null = null,
 ) => {
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
@@ -139,14 +141,16 @@ export const useBoardDataQuery = (
 
   const createdApiParams = useMemo(() => {
     if (isWarehouseman) {
+      // WAREHOUSEMAN: "Яратилди" аслида `getOrdersByStatus` (IN_PROGRESS) — workStatus тегишли эмас.
       return apiParams;
     }
     return {
       ...apiParams,
       workCategoryIds: undefined,
       bossIds: undefined,
+      workStatus: createdWorkStatus,
     };
-  }, [apiParams, isWarehouseman]);
+  }, [apiParams, isWarehouseman, createdWorkStatus]);
 
   const PAGE_SIZE = 20;
 

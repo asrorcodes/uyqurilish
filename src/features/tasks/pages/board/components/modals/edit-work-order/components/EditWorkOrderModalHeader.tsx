@@ -34,8 +34,8 @@ export interface EditWorkOrderModalHeaderProps {
 
 export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
   categoryName,
-  workCode,
-  workTypeName,
+  workCode: _workCode,
+  workTypeName: _workTypeName,
   unit,
   work,
   workOrderDetail,
@@ -44,9 +44,10 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
   isForeman,
   permissions,
   onStatusChange,
-  // onMoneyRequestOpen,
 }: EditWorkOrderModalHeaderProps) {
   const status = currentStatus || work.status;
+  const buildingName =
+    workOrderDetail?.buildingName || work.buildingName || "";
   const sectionName =
     workOrderDetail?.buildingSection || work.buildingSectionName || "";
   const { user } = useAuthStore();
@@ -56,27 +57,36 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
   );
   return (
     <div className="flex items-center gap-4 flex-wrap">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
         {categoryName && (
           <span className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm font-medium shrink-0">
             {categoryName}
           </span>
         )}
-        {workCode && (
-          <span className="text-gray-500 font-medium">{workCode}</span>
-        )}
-      
-        {workTypeName && (
-          <span
-            className="text-gray-900 font-semibold truncate"
-            title={workTypeName}
-          >
-            {workTypeName.length > 50
-              ? `${workTypeName.slice(0, 50)}...`
-              : workTypeName}
+        {unit && <span className="text-gray-500">({unit})</span>}
+        {(buildingName || sectionName) && (
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 border border-gray-200 px-3 py-1.5 text-base font-semibold text-gray-800 shrink-0">
+            {buildingName && (
+              <span
+                className="truncate max-w-[260px]"
+                title={buildingName}
+              >
+                {buildingName}
+              </span>
+            )}
+            {buildingName && sectionName && (
+              <span className="text-gray-400">/</span>
+            )}
+            {sectionName && (
+              <span
+                className="truncate max-w-[220px]"
+                title={sectionName}
+              >
+                {sectionName}
+              </span>
+            )}
           </span>
         )}
-        {unit && <span className="text-gray-500">({unit})</span>}
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
         {isForeman
@@ -122,9 +132,6 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
               </Select>
             )}
       </div>
-      {sectionName && (
-          <span className=" font-medium "> {sectionName}</span>
-        )}
     </div>
   );
 });

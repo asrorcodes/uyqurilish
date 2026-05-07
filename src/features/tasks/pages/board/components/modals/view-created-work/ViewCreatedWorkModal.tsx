@@ -43,26 +43,37 @@ export const ViewCreatedWorkModal = memo(function ViewCreatedWorkModal({
                     {state.workDetail.workCategory}
                   </span>
                 )}
-                {state.workDetail?.workCode && (
-                  <span className="text-gray-500 font-medium">
-                    {state.workDetail.workCode}
-                  </span>
-                )}
-                {state.workDetail?.workType && (
-                  <span
-                    className="text-gray-900 font-semibold truncate"
-                    title={state.workDetail.workType}
-                  >
-                    {state.workDetail.workType.length > 50
-                      ? `${state.workDetail.workType.slice(0, 50)}...`
-                      : state.workDetail.workType}
-                  </span>
-                )}
+
                 {state.workDetail?.unit && (
                   <span className="text-gray-500">
                     ({state.workDetail.unit})
                   </span>
                 )}
+                {(() => {
+                  const buildingName =
+                    state.workDetail?.buildingName || work.buildingName;
+                  const sectionName =
+                    state.workDetail?.buildingSectionName ||
+                    work.buildingSectionName;
+                  if (!buildingName && !sectionName) return null;
+                  return (
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 border border-gray-200 px-3 py-1.5 text-base font-semibold text-gray-800 shrink-0">
+                      {buildingName && (
+                        <span className="truncate max-w-[260px]" title={buildingName}>
+                          {buildingName}
+                        </span>
+                      )}
+                      {buildingName && sectionName && (
+                        <span className="text-gray-400">/</span>
+                      )}
+                      {sectionName && (
+                        <span className="truncate max-w-[220px]" title={sectionName}>
+                          {sectionName}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })()}
                 {state.workDetail?.status && (
                   <span className="px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700 shrink-0">
                     Яратилди

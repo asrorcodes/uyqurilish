@@ -3,6 +3,7 @@ import { KanbanColumn } from "./KanbanColumn";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import { COLUMN_CONFIG } from "../utils/constants";
 import type { WorkCategoryItem } from "@/types/categories";
+import type { CreatedWorkStatus } from "../api/boardApi";
 
 interface KanbanBoardProps {
   created: BoardWorkItem[];
@@ -20,6 +21,9 @@ interface KanbanBoardProps {
   onAddNew?: (status: BoardStatus) => void;
   selectedCategoryIds?: number[];
   onCategoryFilterChange?: (categoryIds: number[]) => void;
+  /** "Яратилди" устуни прогресс фильтри (NOT_STARTED / IN_PROGRESS / COMPLETED). */
+  createdWorkStatus?: CreatedWorkStatus | null;
+  onCreatedWorkStatusChange?: (next: CreatedWorkStatus | null) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
   /** FOREMAN: barcha ustunlarda arxivlash yo'q; WAREHOUSEMAN: faqat Кутилмоқда (IN_PROGRESS) ustunida yo'q */
@@ -80,6 +84,8 @@ export const KanbanBoard = memo(
     onAddNew,
     selectedCategoryIds = [],
     onCategoryFilterChange,
+    createdWorkStatus = null,
+    onCreatedWorkStatusChange,
     onDuplicate,
     onArchive,
     canArchive,
@@ -248,6 +254,10 @@ export const KanbanBoard = memo(
                 }
                 onCategoryFilterChange={
                   isCreated ? onCategoryFilterChange : undefined
+                }
+                createdWorkStatus={isCreated ? createdWorkStatus : undefined}
+                onCreatedWorkStatusChange={
+                  isCreated ? onCreatedWorkStatusChange : undefined
                 }
                 onDuplicate={onDuplicate}
                 onArchive={onArchive}

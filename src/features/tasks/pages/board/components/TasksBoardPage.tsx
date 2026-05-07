@@ -34,6 +34,11 @@ const RequestMoneyModal = lazy(() =>
     default: m.RequestMoneyModal,
   })),
 );
+const AnalyticsModal = lazy(() =>
+  import("./modals/AnalyticsModal").then((m) => ({
+    default: m.AnalyticsModal,
+  })),
+);
 import type {
   BoardWorkItem,
   BoardStatus,
@@ -43,6 +48,7 @@ import { useBoardData } from "../hooks/useBoardData";
 import { useBoardPermissions } from "../hooks/useBoardPermissions";
 import { useBoardFiltersState } from "../hooks/useBoardFiltersState";
 import { useBoardCategoryFilter } from "../hooks/useBoardCategoryFilter";
+import { useBoardWorkStatusFilter } from "../hooks/useBoardWorkStatusFilter";
 import { useWorkModal } from "../hooks/useWorkModal";
 import { useBoardSelection } from "../hooks/useBoardSelection";
 import { useBoardWorkActions } from "../hooks/useBoardWorkActions";
@@ -73,7 +79,11 @@ const TasksBoardPage = () => {
   const [viewMode, setViewMode] = useState<ViewMode>("board");
   const [createWorkModalOpen, setCreateWorkModalOpen] = useState(false);
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
+  const [analyticsModalOpen, setAnalyticsModalOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const { workStatus: createdWorkStatus, handleWorkStatusChange } =
+    useBoardWorkStatusFilter();
 
   const {
     created,
@@ -100,7 +110,7 @@ const TasksBoardPage = () => {
     createdTotal,
     inProgressTotal,
     finishedTotal,
-  } = useBoardData(filters, showArchived);
+  } = useBoardData(filters, showArchived, createdWorkStatus);
 
   const { selectedCategoryIds, handleCategoryFilterChange } =
     useBoardCategoryFilter(categories);
@@ -120,6 +130,10 @@ const TasksBoardPage = () => {
 
   const onOpenRequestMoneyModal = useCallback(() => {
     setRequestMoneyModalOpen(true);
+  }, []);
+
+  const onOpenAnalyticsModal = useCallback(() => {
+    setAnalyticsModalOpen(true);
   }, []);
 
   useBoardNotificationDeepLinks({
@@ -149,9 +163,22 @@ const TasksBoardPage = () => {
     refetch,
     handleStatusChangeApi,
     onOpenRequestMoneyModal: onOpenRequestMoneyModal,
+    onOpenAnalyticsModal: onOpenAnalyticsModal,
     isForeman,
     isAdmin,
   });
+
+  const handleAnalyticsUnselectWork = useCallback(
+    (workId: number) => {
+      const work = [...created, ...inProgress, ...finished].find(
+        (w) => w.id === workId,
+      );
+      if (work) {
+        handleToggleSelectWork(work, false);
+      }
+    },
+    [created, inProgress, finished, handleToggleSelectWork],
+  );
 
   const { canArchive, handleArchive, handleDelete } = useBoardWorkActions({
     refetch,
@@ -368,6 +395,8 @@ const TasksBoardPage = () => {
             onStatusChange={handleStatusChange}
             selectedCategoryIds={selectedCategoryIds}
             onCategoryFilterChange={handleCategoryFilterChange}
+            createdWorkStatus={createdWorkStatus}
+            onCreatedWorkStatusChange={handleWorkStatusChange}
             onDuplicate={handleDuplicate}
             onArchive={handleArchive}
             canArchive={canArchive}
@@ -429,6 +458,18 @@ const TasksBoardPage = () => {
             onOpenChange={setRequestMoneyModalOpen}
             selectedWorks={selectedWorks}
             onSuccess={handleRequestMoneySuccess}
+          />
+        </Suspense>
+      )}
+
+      {analyticsModalOpen && (
+        <Suspense fallback={<BoardModalChunkFallback />}>
+          <AnalyticsModal
+            open={analyticsModalOpen}
+            onOpenChange={setAnalyticsModalOpen}
+            selectedWorks={selectedWorks}
+            onUnselectWork={handleAnalyticsUnselectWork}
+            onAddWorks={handleAddNew}
           />
         </Suspense>
       )}

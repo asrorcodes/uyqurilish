@@ -120,16 +120,32 @@ export const ViewCreatedWorkContent = ({
 
           {detailsOpen && (
             <div className="p-4 bg-white space-y-4">
-              {/* Row 1 — Объект номи | Иш миқдори | Бирлик нархи | Умумий сумма */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <div className="text-xs text-gray-600 mb-1">Объект номи</div>
-                  <div className="text-sm font-medium text-gray-900 truncate">
-                    {workDetail?.buildingName ||
-                      work.buildingName ||
-                      "Танланмаган"}
+              {/* Row 0 — Иш коди + Иш номи (компакт битта картада) */}
+              {(() => {
+                const code = workDetail?.workCode || work.workCode || "";
+                const name = workDetail?.workType || work.workType || "";
+                if (!code && !name) return null;
+                return (
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-md border border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+                    {code && (
+                      <span className="font-mono text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-1 rounded shrink-0">
+                        {code}
+                      </span>
+                    )}
+                    {name && (
+                      <span
+                        className="text-base font-semibold text-gray-900 truncate flex-1 min-w-0"
+                        title={name}
+                      >
+                        {name}
+                      </span>
+                    )}
                   </div>
-                </div>
+                );
+              })()}
+
+              {/* Row 1 — Иш миқдори | Бирлик нархи | Умумий сумма | Бригадир */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
                   <div className="text-sm font-medium text-gray-900">
@@ -160,26 +176,16 @@ export const ViewCreatedWorkContent = ({
                         : "—"}
                   </div>
                 </div>
-              </div>
-
-              {/* Row 2 — Объект бўлими | Бригадир | Бошланиш сана | Тугаш сана */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <div className="text-xs text-gray-600 mb-1">
-                    Объект бўлими
-                  </div>
-                  <div className="text-sm font-medium text-gray-900 truncate">
-                    {workDetail?.buildingSectionName ||
-                      work.buildingSectionName ||
-                      "Танланмаган"}
-                  </div>
-                </div>
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Бригадир</div>
                   <div className="text-sm font-medium text-gray-900 truncate">
                     {workDetail?.username ?? "—"}
                   </div>
                 </div>
+              </div>
+
+              {/* Row 2 — Бошланиш сана | Тугаш сана */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <div className="text-xs text-gray-600 mb-1">
                     Бошланиш сана
