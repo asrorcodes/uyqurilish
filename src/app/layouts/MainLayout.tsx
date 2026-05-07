@@ -514,7 +514,7 @@ const MainLayout = memo(function MainLayout() {
                   <span className="font-semibold">
                     {boardHeader.selectedCount}
                   </span>{" "}
-                  ta иш танланган
+                  та иш танланган
                 </span>
                 <div className="flex items-center gap-2">
                   {/* CREATED (Жараёнда): WAREHOUSEMAN — faqat Resurs so'rash; boshqalar — Arxivlash */}

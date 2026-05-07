@@ -289,7 +289,7 @@ export const TransactionDialog = ({
                   }
                 `}
                 >
-                  Kirim
+                  Кирим
                 </button>
                 <button
                   type="button"
@@ -303,7 +303,7 @@ export const TransactionDialog = ({
                   }
                 `}
                 >
-                  Chiqim
+                  Чиқим
                 </button>
               </div>
             </div>

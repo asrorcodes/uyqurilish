@@ -138,13 +138,13 @@ export const PaymentHistoryModal = ({
             </div>
             <div>
               <DialogTitle className="text-xl font-semibold text-gray-900">
-                To&apos;lovlar tarixi
+                Тўловлар тарихи
                 {requisitionLabel ? ` — ${requisitionLabel}` : ""}
               </DialogTitle>
               <p className="text-sm text-gray-500 mt-0.5">
                 {isAccountantMode
-                  ? "Kontragent bo'yicha barcha tranzaksiyalar"
-                  : "Ushbu buyurtma bo'yicha to'lovlar ro'yxati"}
+                  ? "Контрагент бўйича барча транзакциялар"  
+                  : "Ушбу буюртма бўйича тўловлар рўйхати"}
               </p>
             </div>
           </div>
@@ -156,14 +156,14 @@ export const PaymentHistoryModal = ({
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Sana
+                    Сана
                   </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Miqdor
+                    Миқдор
                   </th>
                   {isAccountantMode && (
                     <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Valyuta
+                      Валюта
                     </th>
                   )}
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -199,7 +199,7 @@ export const PaymentHistoryModal = ({
                       colSpan={isAccountantMode ? 4 : 3}
                       className="px-4 py-8 text-center text-gray-500"
                     >
-                      To&apos;lovlar topilmadi
+                      Тўловлар топилмади
                     </td>
                   </tr>
                 ) : (

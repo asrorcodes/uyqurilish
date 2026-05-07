@@ -249,7 +249,7 @@ const ChiefFiltersComponent = forwardRef<HTMLDivElement, ChiefFiltersProps>(
                 </div>
                 <div className="flex flex-col leading-tight">
                   <span className="text-[10px] text-gray-500 font-medium">
-                    Олинган авансlar
+                    Олинган аванслар
                   </span>
                   <span className="text-sm font-bold text-green-600">
                     {fmt(header.prePayment)}

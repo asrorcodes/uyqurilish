@@ -245,7 +245,7 @@ export const ResourceFilterBar = memo(
               disabled={selectedCount === 0}
               onClick={onRequestClick}
             >
-              <Package className="w-4 h-4" /> Resurs so'rash ({selectedCount})
+              <Package className="w-4 h-4" /> Ресурс сўраш ({selectedCount})
             </Button>
           )}
 

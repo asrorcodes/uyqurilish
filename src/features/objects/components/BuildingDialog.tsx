@@ -36,10 +36,10 @@ interface BuildingDialogProps {
 }
 
 const statusOptions = [
-  { label: "Boshlanmagan", value: "NOT_STARTED" },
-  { label: "Shartnoma qilingan", value: "CONTRACTED" },
-  { label: "Boshlangan", value: "STARTED" },
-  { label: "Yakunlangan", value: "FINISHED" },
+  { label: "Бошланмаган", value: "NOT_STARTED" },
+  { label: "Шартнома қилинган", value: "CONTRACTED" },
+  { label: "Бошланган", value: "STARTED" },
+  { label: "Якунланган", value: "FINISHED" },
 ];
 
 const defaultColors = [
