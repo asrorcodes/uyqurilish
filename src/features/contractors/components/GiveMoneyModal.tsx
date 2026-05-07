@@ -245,8 +245,9 @@ export const GiveMoneyModal = ({
                           value={amounts[row.id] ?? 0}
                           onChange={(value) => updateAmount(row.id, value)}
                           className="w-full min-w-[120px] max-w-[180px] h-9 ml-auto text-right rounded-lg border border-gray-300 bg-white px-3 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                          allowDecimals={false}
+                          allowDecimals={true}
                           emptyWhenZero={true}
+                          allowNegative={false}
                           placeholder="0"
                           disabled={row.rest === 0}
                         />

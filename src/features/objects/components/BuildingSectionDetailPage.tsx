@@ -333,6 +333,8 @@ const BuildingSectionDetailPage = () => {
               contractNumber: data.contractNumber || null,
               startedDate: data.startedDate || null,
               endedDate: data.endedDate || null,
+              floorCount: data.floorCount || null,
+              comment: data.comment || null,
             };
             await updateBuildingSection(sectionIdNum, updateData);
             toast.success("Муваффақиятли", "Бўлим янгиланди");

@@ -37,7 +37,6 @@ const resourceTypes = [
   { label: "Инструмент", value: "INSTRUMENT" },
   { label: "Техника", value: "TECHNIQUE" },
   { label: "Бошқа", value: "OTHER" },
-  { label: "Маош", value: "SALARY" },
 ];
 
 const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
@@ -59,6 +58,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   const [workTypeName, setWorkTypeName] = useState<string>("");
   const [workTypeUnit, setWorkTypeUnit] = useState<string>("");
   const [amount, setAmount] = useState<number>(0);
+  const [unitPrice, setUnitPrice] = useState<number>(0);
   const [startDate, setStartDate] = useState<string>(
     new Date().toISOString().split("T")[0],
   );
@@ -118,6 +118,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       setWorkTypeName(initialData.workTypeName);
       setWorkTypeUnit(initialData.workTypeUnit);
       setAmount(initialData.amount);
+      setUnitPrice(initialData.unitPrice || 0);
       setStartDate(initialData.start);
       setEndDate(initialData.end);
       setComment(initialData.comment);
@@ -249,6 +250,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
     setWorkTypeName("");
     setWorkTypeUnit("");
     setAmount(0);
+    setUnitPrice(0);
     setStartDate(new Date().toISOString().split("T")[0]);
     setEndDate(new Date().toISOString().split("T")[0]);
     setComment("");
@@ -264,7 +266,8 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       !workCode.trim() ||
       !workTypeName.trim() ||
       !workTypeUnit.trim() ||
-      amount <= 0
+      amount <= 0 ||
+      unitPrice <= 0
     ) {
       return false;
     }
@@ -356,8 +359,8 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
           </div>
 
           {/* Second Row */}
-          <div className="grid grid-cols-[2fr,1fr,1fr] gap-4 mb-6">
-            <div>
+          <div className="grid grid-cols-6 gap-4 mb-6">
+            <div className="col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Иш номи <span className="text-red-500">*</span>
               </label>
@@ -365,7 +368,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                 type="text"
                 value={workTypeName}
                 onChange={(e) => setWorkTypeName(e.target.value)}
-                placeholder="Вазифа номини киритинг"
+                placeholder="Вазифа номини kiритинг"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
@@ -392,11 +395,37 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
               <FormattedNumberInput
                 value={amount}
                 onChange={setAmount}
-                allowDecimals={false}
+                allowDecimals={true}
                 maxDigits={12}
                 placeholder="Миқдор"
                 className="w-full"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Бirlik narx <span className="text-red-500">*</span>
+              </label>
+              <FormattedNumberInput
+                value={unitPrice}
+                onChange={setUnitPrice}
+                allowDecimals={true}
+                maxDigits={12}
+                placeholder="Birlik narx"
+                className="w-full"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Jami
+              </label>
+              <div className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-700">
+                {(amount * unitPrice).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </div>
             </div>
           </div>
 

@@ -82,6 +82,8 @@ export const ImportStep1Dialog = ({
         contractNumber: null,
         startedDate: null,
         endedDate: null,
+        floorCount: null,
+        comment: null,
       });
       toast.success("Муваффақиятли", "Янги бўлим қўшилди");
       setNewSectionName("");

@@ -593,7 +593,7 @@ const BuildingDetailPage = () => {
                 </>
               )}
               
-              {building && !isPTO && (
+              {building && (
                 <BuildingStatsHeader building={building} className="w-full border-t border-gray-200 pt-2" />
               )}
             </div>
