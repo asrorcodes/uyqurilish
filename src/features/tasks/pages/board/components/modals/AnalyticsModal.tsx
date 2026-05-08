@@ -146,7 +146,6 @@ export const AnalyticsModal = ({
   /** Backend'дан келадиган ҳисобот. */
   const [headers, setHeaders] = useState<FloorReportHeaderItem[]>([]);
   const [matrix, setMatrix] = useState<FloorReportRow[]>([]);
-  const [sectionTitle, setSectionTitle] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -158,7 +157,6 @@ export const AnalyticsModal = ({
         const res = await getFloorsReport(sectionId);
         setHeaders(res.data?.headers ?? []);
         setMatrix(res.data?.matrix ?? []);
-        setSectionTitle(res.metadata?.other?.sectionName ?? null);
       } catch (e: unknown) {
         const err = e as { response?: { data?: { message?: string } } };
         const msg =
