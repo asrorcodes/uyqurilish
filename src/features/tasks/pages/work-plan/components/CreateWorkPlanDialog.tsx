@@ -30,6 +30,7 @@ interface CreateWorkPlanDialogProps {
     updatedAt: string;
   }>;
   initialData?: WorkPlanData | null;
+  moneyTypes?: Array<{ id: number; name: string; code: string }>;
 }
 
 const resourceTypes = [
@@ -50,6 +51,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   initialBuildingSectionId = null,
   hideBuildingSectionSelect = false,
   initialData = null,
+  moneyTypes = [],
 }) => {
   const isEditMode = !!initialData;
   const [buildingSectionId, setBuildingSectionId] = useState<number>(0);
@@ -221,6 +223,8 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
     );
 
   const handleSubmit = () => {
+    const uzsId = moneyTypes.find((m) => m.code === "UZS")?.id || 1;
+
     const payload: TaskPayload = {
       ...(isEditMode && initialData && { id: initialData.id }),
       categoryName,
@@ -228,6 +232,8 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       workTypeName,
       workTypeUnit,
       amount,
+      unitPrice,
+      moneyTypeId: uzsId,
       buildingSectionId,
       start: startDate,
       end: endDate,
@@ -237,6 +243,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
         // Musbat ID = backenddan kelgan real ID → shu ID yuboriladi (backend update qiladi)
         id: isEditMode ? (id < 0 ? null : id) : null,
         ...rest,
+        moneyTypeId: uzsId,
       })),
     };
     onSubmit(payload);

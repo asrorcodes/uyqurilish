@@ -116,6 +116,8 @@ export interface WorkCreateRequest {
   workTypeName: string;
   workTypeUnit: string;
   amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
   buildingSectionId: number;
   start: string | null;
   end: string | null;
@@ -137,6 +139,8 @@ export interface WorkUpdateRequest {
   workTypeName: string;
   workTypeUnit: string;
   amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
   buildingSectionId: number;
   start: string;
   end: string;

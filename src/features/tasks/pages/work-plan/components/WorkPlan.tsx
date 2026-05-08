@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useWorkCategoriesInfiniteCommon } from "@/hooks/common/useWorkCategoriesCommon";
-import { useWorksRequired, useWorkTypeUnits } from "../hooks/useWorkPlan";
+import { useWorksRequired, useWorkTypeUnits, useMoneyTypes } from "../hooks/useWorkPlan";
 import { useAppToast } from "@/components/common/toast";
 import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useWorkPlanColumns } from "../hooks/useWorkPlanColumns";
@@ -165,6 +165,7 @@ const WorkPlan = ({
     fetchNextPage: fetchCategoriesNextPage,
   } = useWorkCategoriesInfiniteCommon(debouncedCategoryFilterSearch);
   const { units } = useWorkTypeUnits();
+  const { moneyTypes } = useMoneyTypes();
 
   const handleCategoriesLoadMore = useCallback(() => {
     if (categoriesHasMore && !categoriesLoadingMore) {
@@ -375,6 +376,8 @@ const WorkPlan = ({
           workTypeName: payload.workTypeName,
           workTypeUnit: payload.workTypeUnit,
           amount: payload.amount,
+          unitPrice: payload.unitPrice,
+          moneyTypeId: payload.moneyTypeId,
           buildingSectionId: payload.buildingSectionId,
           start: payload.start,
           end: payload.end,
@@ -396,6 +399,8 @@ const WorkPlan = ({
           workTypeName: payload.workTypeName,
           workTypeUnit: payload.workTypeUnit,
           amount: payload.amount,
+          unitPrice: payload.unitPrice,
+          moneyTypeId: payload.moneyTypeId,
           buildingSectionId: payload.buildingSectionId,
           start: null,
           end: null,
@@ -728,6 +733,7 @@ const WorkPlan = ({
           hideBuildingSectionSelect={initialSectionId != null}
           initialData={selectedWork}
           resources={resources}
+          moneyTypes={moneyTypes}
         />
       </Suspense>
     </div>

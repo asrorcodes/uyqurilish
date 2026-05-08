@@ -67,6 +67,8 @@ export interface TaskPayload {
   workTypeName: string;
   workTypeUnit: string;
   amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
   buildingSectionId: number;
   start: string;
   end: string;
