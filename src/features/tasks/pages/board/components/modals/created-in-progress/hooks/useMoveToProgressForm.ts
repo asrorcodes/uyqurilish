@@ -35,6 +35,8 @@ export function useMoveToProgressForm({
   const [createdWorkOrderId, setCreatedWorkOrderId] = useState<number | null>(
     null,
   );
+  /** Қаватлар бўйича тақсимот: { [floor]: amount }. */
+  const [floors, setFloors] = useState<Record<number, number>>({});
 
   const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
@@ -58,6 +60,7 @@ export function useMoveToProgressForm({
     setEndDate("");
     setComment("");
     setCreatedWorkOrderId(null);
+    setFloors({});
 
     if (work.buildingName && buildings.length > 0) {
       const building = buildings.find((b) => b.name === work.buildingName);
@@ -98,6 +101,7 @@ export function useMoveToProgressForm({
     comment,
     createdWorkOrderId,
     setCreatedWorkOrderId,
+    floors,
   };
 
   return {
@@ -131,6 +135,8 @@ export function useMoveToProgressForm({
     setComment,
     createdWorkOrderId,
     setCreatedWorkOrderId,
+    floors,
+    setFloors,
     formForSubmit,
   };
 }

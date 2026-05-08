@@ -31,6 +31,7 @@ import {
 } from "../../../utils/editWorkOrderModalUtils";
 import { EditableCombobox } from "@/components/common/editable-combobox";
 import { useWorkOrderTags } from "@/features/tasks/pages/board/hooks/useBoardDataQuery";
+import { FloorsDistributionField } from "../../FloorsDistributionField";
 
 /** MoveToProgressModal: mingliklar bo'sh joy, kasr vergul (,) bilan, max 3 xona (xxx xxx xxx / 2,61) */
 function formatNumberSpace(value: number | null | undefined): string {
@@ -139,7 +140,24 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     comment,
     setComment,
     createdWorkOrderId,
+    floors,
+    setFloors,
   } = form;
+
+  // Қаватлар сонини 2 манбадан излаймиз — қайси биринчи мусбат бўлса:
+  //   1) `work.floorCount` (board API janovında келади)
+  //   2) танланган бўлимнинг `floorCount` (sections API'дан, fallback)
+  const workFloorCount =
+    typeof work?.floorCount === "number" ? work.floorCount : 0;
+  const sectionFloorCount =
+    buildingSection.find((s) => s.id === buildingSectionId)?.floorCount ?? 0;
+  const floorCount =
+    workFloorCount > 0
+      ? workFloorCount
+      : sectionFloorCount > 0
+        ? sectionFloorCount
+        : 0;
+  const showFloorsBlock = floorCount > 0;
 
   const {
     tab,
@@ -356,8 +374,13 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                       </div>
                     </div>
 
-                    {/* Row 2 */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    {/* Row 2 — Бригадир | Бошланиш | Тугаш | (Қаватлар) | Тэг */}
+                    <div
+                      className={cn(
+                        "grid grid-cols-1 gap-3",
+                        showFloorsBlock ? "md:grid-cols-5" : "md:grid-cols-4",
+                      )}
+                    >
                       <div className={cn("rounded-md")}>
                         {/* <div className="text-xs text-gray-600 mb-1">Бригадир</div> */}
                         {canEditDetails ? (
@@ -425,6 +448,15 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                           </div>
                         )}
                       </div>
+                      {showFloorsBlock && (
+                        <FloorsDistributionField
+                          floorCount={floorCount}
+                          floors={floors}
+                          onChange={setFloors}
+                          totalAmount={amount}
+                          unit={unit || work.unit || ""}
+                        />
+                      )}
                       <div>
                         <div className="text-xs text-gray-600 mb-1">Тэг</div>
                         <EditableCombobox

@@ -102,18 +102,14 @@ function expenseReportPathForItemName(name: string): string | undefined {
   return routes[n];
 }
 
-export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabProps) {
+export function BuildingReportsTab({
+  buildingId,
+  building,
+}: BuildingReportsTabProps) {
   const reportRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["buildingReports", buildingId],
     queryFn: () => getBuildingReports(buildingId as number),
     enabled: buildingId != null && buildingId > 0,
@@ -185,10 +181,7 @@ export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabP
 
   const ptoTotalAmount = useMemo(() => {
     if (!data) return 0;
-    return data.ptoF3.items.reduce(
-      (s, it) => s + (it.other?.amount ?? 0),
-      0,
-    );
+    return data.ptoF3.items.reduce((s, it) => s + (it.other?.amount ?? 0), 0);
   }, [data]);
 
   const counterpartyRows = useMemo(() => {
@@ -316,7 +309,14 @@ export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabP
         const renderHeight = (chunkHeight * contentWidth) / canvas.width;
 
         if (pageIndex > 0) pdf.addPage();
-        pdf.addImage(pageImg, "PNG", margin, margin, contentWidth, renderHeight);
+        pdf.addImage(
+          pageImg,
+          "PNG",
+          margin,
+          margin,
+          contentWidth,
+          renderHeight,
+        );
 
         offsetY += chunkHeight;
         pageIndex += 1;
@@ -337,10 +337,15 @@ export function BuildingReportsTab({ buildingId, building }: BuildingReportsTabP
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold text-gray-900">Объект буйича молиявий ҳисоботлар</h2>
+        <h2 className="text-xl font-semibold text-gray-900">
+          Объект буйича молиявий ҳисоботлар
+        </h2>
         <div className="flex items-center gap-2">
           {showContent && (isFetching || isLoading) && (
-            <Loader2 className="size-4 animate-spin text-gray-400" aria-hidden />
+            <Loader2
+              className="size-4 animate-spin text-gray-400"
+              aria-hidden
+            />
           )}
           <Button
             size="sm"
@@ -473,6 +478,23 @@ function ReportBody({
     [data.expense.items],
   );
 
+  const handleDebtRowNavigate = useCallback(
+    (rowIndex: number) => {
+      const raw = data.loan.items?.[rowIndex]?.name ?? "";
+      const path = expenseReportPathForItemName(raw);
+      if (path) navigate(path);
+    },
+    [data.loan.items, navigate],
+  );
+
+  const isDebtRowNavigable = useCallback(
+    (rowIndex: number) =>
+      !!expenseReportPathForItemName(
+        data.loan.items?.[rowIndex]?.name?.trim() ?? "",
+      ),
+    [data.loan.items],
+  );
+
   return (
     <div ref={reportRef} className="space-y-4 rounded-md bg-white p-2">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -549,6 +571,8 @@ function ReportBody({
               footer={["", "ЖАМИ", "", formatSum(loanTotal)]}
               emptyText="Қарздорлик бўйича ёзувлар йўқ"
               valueClassName="text-left font-semibold text-[#a43e52]"
+              onRowClick={handleDebtRowNavigate}
+              isRowInteractive={isDebtRowNavigable}
             />
             <div className="flex items-center justify-between border-t border-[#ecc8cf] bg-[#fff1f4] px-3 py-2">
               <span className="text-sm font-semibold text-[#5e2f38]">
@@ -571,12 +595,7 @@ function ReportBody({
           </CardHeader>
           <CardContent className="p-0">
             <SimpleTable
-              headers={[
-                "№",
-                "F3 форма ҳужжат",
-                "Суммаси",
-                "Топширилган сана",
-              ]}
+              headers={["№", "F3 форма ҳужжат", "Суммаси", "Топширилган сана"]}
               rows={ptoRows}
               footer={
                 ptoRows.length > 0
@@ -708,11 +727,7 @@ function ReportBody({
                     }
                   />
                   <Tooltip formatter={(v: number) => formatSum(v)} />
-                  <Bar
-                    dataKey="value"
-                    fill="#10b981"
-                    radius={[4, 4, 0, 0]}
-                  />
+                  <Bar dataKey="value" fill="#10b981" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -730,7 +745,10 @@ function ReportBody({
               <EmptyChart />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={contractorCompare} margin={{ bottom: 8, left: 4, right: 8 }}>
+                <BarChart
+                  data={contractorCompare}
+                  margin={{ bottom: 8, left: 4, right: 8 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis
                     dataKey="name"
@@ -792,7 +810,9 @@ function TaxServiceRow({
   const toast = useAppToast();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
 
-  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(
+    new Set(),
+  );
   const [coefficient, setCoefficient] = useState<string>("0");
   const [submitting, setSubmitting] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
@@ -915,11 +935,7 @@ function TaxServiceRow({
         onClick={handleSubmit}
         disabled={submitting || taxAmount <= 0 || !moneyTypeId}
       >
-        {submitting ? (
-          <Loader2 className="size-3 animate-spin" />
-        ) : (
-          "Қўшиш"
-        )}
+        {submitting ? <Loader2 className="size-3 animate-spin" /> : "Қўшиш"}
       </Button>
     </div>
   );
@@ -985,9 +1001,7 @@ function SimpleTable({
                     interactive &&
                       "cursor-pointer hover:bg-blue-50/70 transition-colors",
                   )}
-                  onClick={
-                    interactive ? () => onRowClick?.(idx) : undefined
-                  }
+                  onClick={interactive ? () => onRowClick?.(idx) : undefined}
                   onKeyDown={
                     interactive
                       ? (e) => {

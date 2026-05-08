@@ -51,6 +51,8 @@ export interface BoardWorkItem {
   order?: number;
   buildingColor: string | null;
   originalStatus?: "IN_PROGRESS" | "PENDING" | "COMPLETED" | "ARCHIVED" | "CREATED";
+  /** Объект бўлимидаги қаватлар сони (қаватлар бўйича тақсимот учун). */
+  floorCount?: number;
 }
 
 // FIXED: Separate response for Resources

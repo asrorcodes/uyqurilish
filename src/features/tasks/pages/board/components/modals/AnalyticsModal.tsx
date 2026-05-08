@@ -19,14 +19,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { Plus, X, Loader2 } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAppToast } from "@/components/common/toast";
 import { useBuildingSectionV1 } from "@/hooks/common/useBuildingSection";
@@ -81,28 +80,50 @@ export const AnalyticsModal = ({
   onAddWorks,
 }: AnalyticsModalProps) => {
   const toast = useAppToast();
-  const buildingId = selectedWorks[0]?.buildingId ?? null;
-  const { buildingSection } = useBuildingSectionV1(buildingId);
+  // Барча секциялар (`/buildings/sections`) — буилдингсиз олиб келамиз, чунки
+  // танланган ишлар турли буилдингларга тегишли бўлиши мумкин.
+  const { buildingSection: allSections } = useBuildingSectionV1(null);
 
   const sections: SectionTab[] = useMemo(() => {
-    const map = new Map<number, SectionTab>();
+    // 1. Танланган ишларни секция бўйича гуруҳлаймиз.
+    const worksBySection = new Map<number, BoardWorkItem[]>();
     for (const work of selectedWorks) {
       const sid = work.buildingSectionId;
       if (!sid) continue;
-      const existing = map.get(sid);
-      if (existing) {
-        existing.works.push(work);
-      } else {
-        const meta = buildingSection.find((s) => s.id === sid);
-        map.set(sid, {
-          id: sid,
-          name: work.buildingSectionName || meta?.name || `Дом ${sid}`,
-          works: [work],
-        });
-      }
+      const list = worksBySection.get(sid) ?? [];
+      list.push(work);
+      worksBySection.set(sid, list);
     }
-    return [...map.values()];
-  }, [selectedWorks, buildingSection]);
+
+    // 2. API'дан келган секциялар — асос.
+    const apiSections: SectionTab[] = allSections.map((s) => ({
+      id: s.id,
+      name: s.name,
+      works: worksBySection.get(s.id) ?? [],
+    }));
+
+    // 3. API'да топилмаган, лекин танловда бор бўлган секциялар — қўшимча.
+    const apiIds = new Set(apiSections.map((s) => s.id));
+    const orphanSections: SectionTab[] = [];
+    for (const [sid, works] of worksBySection.entries()) {
+      if (apiIds.has(sid)) continue;
+      orphanSections.push({
+        id: sid,
+        name: works[0]?.buildingSectionName || `Дом ${sid}`,
+        works,
+      });
+    }
+
+    // 4. Танланган ишга эга секцияларни олдинга чиқарамиз; қолганлари — алифбо.
+    const all = [...apiSections, ...orphanSections];
+    all.sort((a, b) => {
+      const aSel = a.works.length > 0 ? 1 : 0;
+      const bSel = b.works.length > 0 ? 1 : 0;
+      if (aSel !== bSel) return bSel - aSel;
+      return a.name.localeCompare(b.name);
+    });
+    return all;
+  }, [selectedWorks, allSections]);
 
   const [activeSectionId, setActiveSectionId] = useState<number | null>(null);
 
@@ -228,52 +249,74 @@ export const AnalyticsModal = ({
             АНАЛИТИКА — ТАНЛАНГАН ИШЛАР
           </DialogTitle>
           <p className="mt-1 text-xs text-gray-500">
-            {sectionTitle
-              ? `Этажлар бўйича бажарилиш ҳисоботи · ${sectionTitle}`
-              : "Этажлар бўйича бажарилиш ҳисоботи"}
+          Этажлар бўйича бажарилиш ҳисоботи
           </p>
         </DialogHeader>
 
-        <div className="flex items-center justify-between gap-3 px-6 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {sections.map((s) => {
-              const isActive = activeSection?.id === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setActiveSectionId(s.id)}
-                  className={cn(
-                    "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                    isActive
-                      ? "border border-[#1e3a8a] text-[#1e3a8a] bg-white"
-                      : "border border-gray-200 text-gray-600 bg-white hover:bg-gray-50",
-                  )}
-                >
-                  {s.name}
-                </button>
-              );
-            })}
-            {onAddWorks && (
-              <button
-                type="button"
-                onClick={onAddWorks}
-                className="rounded-full border border-dashed border-gray-300 px-3.5 py-1.5 text-sm text-gray-500 hover:bg-gray-50"
-              >
-                <Plus className="inline-block size-3.5 -mt-0.5" /> Дом
-              </button>
-            )}
+        {/*
+          MUHIM: DialogContent `display: grid` ишлатади. Grid item `min-width: auto`
+          бўлгани учун ўз контентидан камая олмайди → `overflow-x-auto` ишламай қолади.
+          Шу боис ушбу wrapper'нинг ўзига ҳам `min-w-0 w-full` бериш ШАРТ.
+        */}
+        <div className="flex w-full min-w-0 items-center gap-3 px-6 py-3">
+          {/*
+            Чап томон — секциялар. Ташқи блок: `overflow-x-auto` (block, flex эмас).
+            Ички блок: `inline-flex` — битта қаторда, кенгайса горизонтал скролл.
+          */}
+          <div
+            className="min-w-0 flex-1 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-track]:bg-transparent"
+            role="tablist"
+            aria-label="Секциялар"
+          >
+            <div className="inline-flex items-center gap-2 whitespace-nowrap">
+              {sections.map((s) => {
+                const isActive = activeSection?.id === s.id;
+                const hasSelection = s.works.length > 0;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveSectionId(s.id)}
+                    className={cn(
+                      "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                      isActive
+                        ? "border border-[#1e3a8a] bg-[#eef2ff] text-[#1e3a8a]"
+                        : hasSelection
+                          ? "border border-[#1e3a8a]/30 bg-white text-[#1e3a8a] hover:bg-[#eef2ff]"
+                          : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50",
+                    )}
+                    title={s.name}
+                  >
+                    {s.name}
+                    {hasSelection && (
+                      <span
+                        className={cn(
+                          "ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold",
+                          isActive
+                            ? "bg-[#1e3a8a] text-white"
+                            : "bg-[#1e3a8a]/10 text-[#1e3a8a]",
+                        )}
+                      >
+                        {s.works.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {onAddWorks && (
-            <Button
-              size="sm"
-              className="bg-[#1e3a8a] hover:bg-[#1d3380] text-white gap-1.5"
-              onClick={onAddWorks}
-            >
-              🚀 Ишлар қўшиш
-            </Button>
-          )}
+          {/* Ўнг томон — "Ишлар қўшиш" тугмаси (доим кўринади, ҳатто `onAddWorks` бўлмаса ҳам). */}
+          <button
+            type="button"
+            onClick={onAddWorks}
+            className="shrink-0 rounded-md bg-[#1e3a8a] px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-[#1d3380] disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={!onAddWorks}
+          >
+            Ишлар қўшиш
+          </button>
         </div>
 
         <div className="px-6 pb-6">

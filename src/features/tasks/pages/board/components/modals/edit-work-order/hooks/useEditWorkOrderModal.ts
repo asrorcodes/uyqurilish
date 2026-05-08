@@ -103,6 +103,10 @@ export function useEditWorkOrderModal({
   const [comment, setComment] = useState<string>("");
   const [tag, setTag] = useState<string>("");
   const [tagSearch, setTagSearch] = useState("");
+  /** Иш буюрмасининг қаватлар бўйича тақсимоти: { [floor]: amount }. */
+  const [floors, setFloors] = useState<Record<number, number>>({});
+  /** Объект бўлимидаги жами қаватлар сони (GET'дан келади). */
+  const [floorCount, setFloorCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [workOrderDetail, setWorkOrderDetail] =
@@ -365,6 +369,23 @@ export function useEditWorkOrderModal({
           setEndDate(detail.end || "");
           setComment(detail.comment || "");
           setTag(detail.tag || "");
+          setFloorCount(
+            typeof (detail as WorkOrderDetail).floorCount === "number"
+              ? (detail as WorkOrderDetail).floorCount || 0
+              : 0,
+          );
+          {
+            const floorsMap: Record<number, number> = {};
+            const floorList = (detail as WorkOrderDetail).floors;
+            if (Array.isArray(floorList)) {
+              for (const f of floorList) {
+                if (f && typeof f.floor === "number") {
+                  floorsMap[f.floor] = Number(f.amount) || 0;
+                }
+              }
+            }
+            setFloors(floorsMap);
+          }
           setRequiredWorkId(
             detail.requiredWorkId || work.requiredWorkId || work.id || null,
           );
@@ -439,6 +460,8 @@ export function useEditWorkOrderModal({
       setComment("");
       setTag("");
       setTagSearch("");
+      setFloors({});
+      setFloorCount(0);
       setFiles([]);
       setImages([]);
       setRequiredWorkId(null);
@@ -806,6 +829,14 @@ export function useEditWorkOrderModal({
               ? "IN_PROGRESS"
               : "CREATED";
 
+      const floorsPayload = Object.entries(floors)
+        .map(([floorKey, amountValue]) => ({
+          floor: Number(floorKey),
+          amount: Number(amountValue) || 0,
+        }))
+        .filter((f) => Number.isFinite(f.floor) && f.floor > 0)
+        .sort((a, b) => a.floor - b.floor);
+
       const requestData: UpdateWorkOrderRequest = {
         categoryName,
         workTypeName,
@@ -822,6 +853,7 @@ export function useEditWorkOrderModal({
         comment: comment || null,
         resources,
         tag: tag || undefined,
+        floors: floorsPayload,
       };
 
       await updateWorkOrder(work.id, requestData);
@@ -854,6 +886,7 @@ export function useEditWorkOrderModal({
     workOrderDetail,
     requiredWorkId,
     comment,
+    floors,
     getAllSelectedItems,
     unitPrices,
     quantities,
@@ -1321,6 +1354,9 @@ export function useEditWorkOrderModal({
     tagSearch,
     setTagSearch,
     tagOptions,
+    floors,
+    setFloors,
+    floorCount,
     loading,
     fetching,
     workOrderDetail,

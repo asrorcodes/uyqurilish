@@ -31,6 +31,8 @@ interface CreatedBoardApiItem {
   buildingColor: string | null;
   files: Files[];
   images: Files[];
+  /** Объект бўлимидаги қаватлар сони (тақсимот UI учун). */
+  floorCount?: number;
 }
 
 // Created work detail response
@@ -143,6 +145,8 @@ const transformCreatedBoardItem = (
     buildingColor: item.buildingColor,
     files: item.files,
     images: item.images,
+    floorCount:
+      typeof item.floorCount === "number" ? item.floorCount : undefined,
   };
 };
 
@@ -682,6 +686,8 @@ export interface CreateWorkOrderRequest {
   /** WebSocket notification path (e.g. /tasks/board/movetoprogress) */
   path?: string;
   tag: string;
+  /** Қаватлар бўйича тақсимот — backend `floors` майдонига юборилади. */
+  floors?: WorkOrderFloorAmount[];
 }
 
 // Update work order (PUT request to /works/boards/orders/{id})
@@ -707,6 +713,14 @@ export interface UpdateWorkOrderRequest {
     moneyTypeId: number;
   }>;
   tag?: string;
+  /** Қаватлар бўйича тақсимот — backend `floors` майдонига юборилади. */
+  floors?: WorkOrderFloorAmount[];
+}
+
+/** Иш буюрмасининг қават-бўйича тақсимоти. */
+export interface WorkOrderFloorAmount {
+  floor: number;
+  amount: number;
 }
 
 // GET work order response
@@ -738,6 +752,10 @@ export interface WorkOrderDetail {
   files: Files[];
   images?: Files[];
   tag?: string;
+  /** Объект бўлимидаги қаватлар сони (UI'да тақсимот учун). */
+  floorCount?: number;
+  /** Қаватлар бўйича тақсимот рўйхати. */
+  floors?: WorkOrderFloorAmount[];
 }
 
 export interface Files {

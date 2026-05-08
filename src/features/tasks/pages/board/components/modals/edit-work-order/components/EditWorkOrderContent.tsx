@@ -171,6 +171,13 @@ export interface EditWorkOrderContentProps {
   onTagChange: (v: string) => void;
   onTagSearchChange: (v: string) => void;
   tagOptions: { label: string; value: string }[];
+  floors: Record<number, number>;
+  setFloors: (
+    v:
+      | Record<number, number>
+      | ((prev: Record<number, number>) => Record<number, number>),
+  ) => void;
+  floorCount: number;
 }
 
 export const EditWorkOrderContent = memo(function EditWorkOrderContent(
@@ -302,6 +309,9 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
     onTagChange,
     onTagSearchChange,
     tagOptions,
+    floors,
+    setFloors,
+    floorCount,
   } = props;
 
   return (
@@ -369,6 +379,9 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
                 onTagChange={onTagChange}
                 onTagSearchChange={onTagSearchChange}
                 tagOptions={tagOptions}
+                floors={floors}
+                onFloorsChange={setFloors}
+                floorCount={floorCount}
                 onAmountChange={(v) => {
                   setIsDetailsDirty(true);
                   setAmount(v);

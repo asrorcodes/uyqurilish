@@ -262,6 +262,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     onTagChange={state.setTag}
                     onTagSearchChange={state.setTagSearch}
                     tagOptions={state.tagOptions}
+                    floors={state.floors}
+                    setFloors={state.setFloors}
+                    floorCount={state.floorCount}
                   />
                   <EditWorkOrderModalFooter
                     onClose={() => onOpenChange(false)}

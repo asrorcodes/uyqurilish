@@ -9,6 +9,7 @@ import { formatDate } from "../utils/editWorkOrderModalUtils";
 import type { WorkOrderDetail } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
+import { FloorsDistributionField } from "./FloorsDistributionField";
 
 export interface BuildingOption {
   id: number;
@@ -73,6 +74,16 @@ export interface DetailsSidebarProps {
   className?: string;
   /** Collapsible section da ishlatilganda sarlavha кўрсатилмасин */
   hideTitle?: boolean;
+  /** Қаватлар бўйича тақсимот: { [floor]: amount }. */
+  floors?: Record<number, number>;
+  /** Объект бўлимидаги жами қаватлар сони. 0 бўлса блок кўринмайди. */
+  floorCount?: number;
+  /** Қават миқдорлари ўзгарганида чақирилади. */
+  onFloorsChange?: (
+    v:
+      | Record<number, number>
+      | ((prev: Record<number, number>) => Record<number, number>),
+  ) => void;
 }
 
 // EditWorkOrderModal uchun lokal raqam formatlash:
@@ -139,6 +150,9 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   tagOptions,
   className,
   hideTitle = false,
+  floors,
+  floorCount = 0,
+  onFloorsChange,
 }: DetailsSidebarProps) {
   const progress = workOrderDetail?.completedPercent ?? work.progress ?? 0;
   const completedAmount =
@@ -157,6 +171,8 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   const workCode = workOrderDetail?.workCode || work.workCode || "—";
   const workTypeName =
     workOrderDetail?.workType || work.workType || "—";
+
+  const showFloorsBlock = floorCount > 0 && !!onFloorsChange;
 
   return (
     <div
@@ -235,8 +251,13 @@ export const DetailsSidebar = memo(function DetailsSidebar({
         </div>
       </div>
 
-      {/* Row 2 — Бригадир | Бошланиш сана | Тугаш сана | Тэг */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+      {/* Row 2 — Бригадир | Бошланиш сана | Тугаш сана | Қаватлар | Тэг */}
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-3",
+          showFloorsBlock ? "md:grid-cols-5" : "md:grid-cols-4",
+        )}
+      >
         <div>
           <BrigadirSelectField
             open={brigadirOpen}
@@ -288,6 +309,16 @@ export const DetailsSidebar = memo(function DetailsSidebar({
             className="h-9 text-sm"
           />
         </div>
+        {showFloorsBlock && (
+          <FloorsDistributionField
+            floorCount={floorCount}
+            floors={floors ?? {}}
+            onChange={(next) => onFloorsChange?.(next)}
+            totalAmount={amount || 0}
+            unit={unit || work.unit || ""}
+            onDirty={onDetailsDirty}
+          />
+        )}
         <div>
           <div className="text-xs text-gray-600 mb-1">Тэг</div>
           <EditableCombobox

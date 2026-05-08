@@ -31,6 +31,8 @@ export interface UseMoveToProgressSubmitParams {
     createdWorkOrderId: number | null;
     setCreatedWorkOrderId: (id: number | null) => void;
     tag: string;
+    /** Қаватлар бўйича тақсимот: { [floor]: amount }. */
+    floors?: Record<number, number>;
   };
   summaryConsumeItems: ResourceItem[];
   quantities: Record<number, number>;
@@ -83,6 +85,14 @@ export function useMoveToProgressSubmit({
 
     setLoading(true);
     try {
+      const floorsPayload = Object.entries(form.floors ?? {})
+        .map(([floorKey, amountValue]) => ({
+          floor: Number(floorKey),
+          amount: Number(amountValue) || 0,
+        }))
+        .filter((f) => Number.isFinite(f.floor) && f.floor > 0)
+        .sort((a, b) => a.floor - b.floor);
+
       const requestData: CreateWorkOrderRequest = {
         categoryName: form.categoryName,
         workTypeName: form.workTypeName,
@@ -100,6 +110,7 @@ export function useMoveToProgressSubmit({
         resources: [],
         path: "/tasks/board/movetoprogress",
         tag: form.tag,
+        floors: floorsPayload,
       };
 
       const res = await createWorkOrder(requestData);
