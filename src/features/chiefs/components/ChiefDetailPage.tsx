@@ -356,7 +356,7 @@ const ChiefDetailPage = () => {
                   : "text-gray-500 hover:text-gray-700"
               }`}
             >
-              Ishlar
+              Ишлар
             </button>
             <button
               onClick={() => setActiveTab("instruments")}
@@ -366,7 +366,7 @@ const ChiefDetailPage = () => {
                   : "text-gray-500 hover:text-gray-700"
               }`}
             >
-              Instrumentlar
+              Инструментлар
             </button>
           </div>
 
@@ -378,14 +378,14 @@ const ChiefDetailPage = () => {
             />
             {activeTab === "works" ? (
               <Input
-                placeholder="Qidirish..."
+                placeholder="Қидириш..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-8 h-8 text-sm w-[220px]"
               />
             ) : (
               <Input
-                placeholder="Qidirish..."
+                placeholder="Қидириш..."
                 value={instrSearch}
                 onChange={(e) => setInstrSearch(e.target.value)}
                 className="pl-8 h-8 text-sm w-[220px]"
@@ -446,12 +446,12 @@ const ChiefDetailPage = () => {
                 <thead className="sticky top-0 z-10">
                   <tr>
                     <th className={`${thCls} w-10`}>#</th>
-                    <th className={thCls}>Obyekt</th>
-                    <th className={thCls}>Ish turi nomi</th>
-                    <th className={`${thCls} text-right`}>Jami summa</th>
-                    <th className={`${thCls} text-right`}>Olingan summa</th>
-                    <th className={`${thCls} text-right`}>Qolgan summa</th>
-                    <th className={thCls}>Izoh</th>
+                    <th className={thCls}>Обект</th>
+                    <th className={thCls}>Иш тури</th>
+                    <th className={`${thCls} text-right`}>Умумий сумма</th>
+                    <th className={`${thCls} text-right`}>Олинган сумма</th>
+                    <th className={`${thCls} text-right`}>Қолган сумма</th>
+                    <th className={thCls}>Изоҳ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -461,7 +461,7 @@ const ChiefDetailPage = () => {
                         colSpan={7}
                         className="px-4 py-16 text-center text-gray-400 text-sm"
                       >
-                        Ma'lumot mavjud emas
+                        Маълумот мавжуд эмас
                       </td>
                     </tr>
                   ) : (
@@ -529,13 +529,13 @@ const ChiefDetailPage = () => {
                 <thead className="sticky top-0 z-10">
                   <tr>
                     <th className={`${thCls} w-10`}>#</th>
-                    <th className={thCls}>Obyekt</th>
-                    <th className={thCls}>Ish turi nomi</th>
-                    <th className={thCls}>Sana</th>
-                    <th className={thCls}>Instrument nomi</th>
-                    <th className={`${thCls} text-right`}>Miqdori</th>
-                    <th className={`${thCls} text-right`}>Narxi</th>
-                    <th className={`${thCls} text-right`}>Umumiy summa</th>
+                    <th className={thCls}>Обект</th>
+                    <th className={thCls}>Иш тури</th>
+                    <th className={thCls}>Сана</th>
+                    <th className={thCls}>Инструмент</th>
+                    <th className={`${thCls} text-right`}>Миқдори</th>
+                    <th className={`${thCls} text-right`}>Нархи</th>
+                    <th className={`${thCls} text-right`}>Умумий сумма</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -545,7 +545,7 @@ const ChiefDetailPage = () => {
                         colSpan={8}
                         className="px-4 py-16 text-center text-gray-400 text-sm"
                       >
-                        Ma'lumot mavjud emas
+                        Маълумот мавжуд эмас
                       </td>
                     </tr>
                   ) : (
@@ -617,9 +617,9 @@ const ChiefDetailPage = () => {
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
         onConfirm={handleDelete}
-        title={`"${displayName}" birgadirni o'chirish`}
-        description="Bu amalni ortga qaytarib bo'lmaydi. Birgadirni o'chirishni tasdiqlaysizmi?"
-        confirmText="Tasdiqlash"
+        title={`"${displayName}" биргадирни ўчириш`}
+        description="Бу амални ортга қайтариб бўлмайди. Бирғадирни ўчиришни тасдиқлайсизми?"
+        confirmText="Ўчириш"
         cancelText="Бекор қилиш"
         variant="destructive"
       />
