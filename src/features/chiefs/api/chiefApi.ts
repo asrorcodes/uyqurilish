@@ -173,7 +173,7 @@ export const chiefUpdate = async (
 
 // DELETE - Birgadorni o'chirish
 export const chiefDelete = async (id: number): Promise<void> => {
-  await api.delete(`/hr/staffs/${id}`);
+  await api.delete(`/chiefs/${id}`);
 };
 
 // ======================================
