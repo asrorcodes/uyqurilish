@@ -863,7 +863,7 @@ export function DataTree<
                                   >
                                     {displayValue || (
                                       <span className="text-gray-400 italic">
-                                        Bo'sh
+                                        Бўш
                                       </span>
                                     )}
                                   </div>

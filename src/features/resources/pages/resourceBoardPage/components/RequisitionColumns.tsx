@@ -332,7 +332,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
             ))
           ) : (
             <div className="text-center py-6">
-              <p className="text-xs text-gray-400 italic">Bo&apos;sh</p>
+              <p className="text-xs text-gray-400 italic">Бўш</p>
             </div>
           )}
         </div>

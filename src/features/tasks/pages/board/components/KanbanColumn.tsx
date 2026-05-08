@@ -668,7 +668,7 @@ export const KanbanColumn = memo(
                 </div>
               ) : (
                 <span className="text-xs text-gray-400">
-                  Маʼlumot мавжуд эмас
+                  Маълумот мавжуд эмас
                 </span>
               )}
             </div>

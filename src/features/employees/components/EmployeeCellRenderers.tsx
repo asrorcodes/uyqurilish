@@ -71,7 +71,7 @@ export const FullNameCell = ({
 
   return (
     <span className="max-w-[25ch] block truncate text-sm" title={value || ''}>
-      {value || <span className="text-gray-400 italic">Bo'sh</span>}
+      {value || <span className="text-gray-400 italic">Бўш</span>}
     </span>
   );
 };
