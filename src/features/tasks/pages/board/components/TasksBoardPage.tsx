@@ -469,7 +469,6 @@ const TasksBoardPage = () => {
             onOpenChange={setAnalyticsModalOpen}
             selectedWorks={selectedWorks}
             onUnselectWork={handleAnalyticsUnselectWork}
-            onAddWorks={handleAddNew}
           />
         </Suspense>
       )}

@@ -1804,3 +1804,45 @@ export const updateFloorAmounts = async (
 ): Promise<void> => {
   await api.put("/works/boards/requires/floors", items);
 };
+
+/** DELETE /works/boards/requires/floors?ids=1&ids=2 — аналитика устунини ўчириш. */
+export const deleteFloorWorks = async (ids: number[]): Promise<void> => {
+  const searchParams = new URLSearchParams();
+  ids.forEach((id) => searchParams.append("ids", String(id)));
+  await api.delete(
+    `/works/boards/requires/floors?${searchParams.toString()}`,
+  );
+};
+
+/** GET /works/boards/requires/selections — аналитика жадвалига қўшиш учун ишлар рўйхати. */
+export interface FloorWorkSelectionItem {
+  id: number;
+  workType: string;
+  workCode: string;
+  unit: string;
+}
+
+export interface FloorWorkSelectionsResponse {
+  data: FloorWorkSelectionItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: { page: number; size: number; total: number };
+  time?: string;
+}
+
+export const getFloorWorkSelections = async (params: {
+  page?: number;
+  size?: number;
+  search?: string;
+}): Promise<FloorWorkSelectionsResponse> => {
+  const searchParams = new URLSearchParams();
+  searchParams.append("page", String(params.page ?? 0));
+  searchParams.append("size", String(params.size ?? 20));
+  if (params.search?.trim()) {
+    searchParams.append("search", params.search.trim());
+  }
+  const res = await api.get<FloorWorkSelectionsResponse>(
+    `/works/boards/requires/selections?${searchParams.toString()}`,
+  );
+  return res.data;
+};

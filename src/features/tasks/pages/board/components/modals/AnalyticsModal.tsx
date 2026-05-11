@@ -4,7 +4,7 @@
  * Структура (расмга мос):
  * - Юқорида: «АНАЛИТИКА — ТАНЛАНГАН ИШЛАР» сарлавҳаси.
  * - Чап юқорида: section таблари (`Дом 1.1`, `+ Дом` ва ҳ.к.) — танланган ишлардан йиғилади.
- * - Ўнг юқорида: «🚀 Ишлар қўшиш» тугмаси (`onAddWorks`).
+ * - Ўнг юқорида: «Ишлар қўшиш» тугмаси — танлов модали орқали PUT/GET.
  * - Жадвал устунлари: танланган section даги ишлар (`Норма`, `Бирлик`, иш номи).
  * - Жадвал қаторлари: 1-Қават … n-Қават.
  *
@@ -19,7 +19,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, Edit, Trash2, Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -28,15 +28,20 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useAppToast } from "@/components/common/toast";
+import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useBuildingSectionV1 } from "@/hooks/common/useBuildingSection";
 import {
   getFloorsReport,
   updateFloorAmounts,
+  deleteFloorWorks,
   type FloorReportCell,
   type FloorReportHeaderItem,
   type FloorReportPayload,
 } from "../../api/boardApi";
 import type { BoardWorkItem } from "../../types";
+import { AnalyticsAddWorksModal } from "./AnalyticsAddWorksModal";
 
 interface AnalyticsModalProps {
   open: boolean;
@@ -44,8 +49,6 @@ interface AnalyticsModalProps {
   selectedWorks: BoardWorkItem[];
   /** Танловдан битта ишни ўчириш (✕). */
   onUnselectWork?: (workId: number) => void;
-  /** «Ишлар қўшиш» тугмаси босилганда. */
-  onAddWorks?: () => void;
 }
 
 interface SectionTab {
@@ -86,7 +89,6 @@ export const AnalyticsModal = ({
   onOpenChange,
   selectedWorks,
   onUnselectWork,
-  onAddWorks,
 }: AnalyticsModalProps) => {
   const toast = useAppToast();
   // Барча секциялар (`/buildings/sections`) — буилдингсиз олиб келамиз, чунки
@@ -147,11 +149,24 @@ export const AnalyticsModal = ({
   const activeSection =
     sections.find((s) => s.id === activeSectionId) ?? null;
 
+  /** Фаол таб доим рўйхат бошида — узун рўйхатда скролл қилмасдан кўринади. */
+  const visibleSections = useMemo(() => {
+    if (activeSectionId == null) return sections;
+    const activeIdx = sections.findIndex((s) => s.id === activeSectionId);
+    if (activeIdx <= 0) return sections;
+    return [
+      sections[activeIdx],
+      ...sections.slice(0, activeIdx),
+      ...sections.slice(activeIdx + 1),
+    ];
+  }, [sections, activeSectionId]);
+
   /** Backend'дан келадиган ҳисобот. */
   const [headers, setHeaders] = useState<FloorReportHeaderItem[]>([]);
   const [matrix, setMatrix] = useState<FloorReportCell[][]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [addWorksOpen, setAddWorksOpen] = useState(false);
 
   /**
    * Танловда нечта иш борлигини "очилиш онидаги" қийматда муздай ушлаймиз.
@@ -159,6 +174,7 @@ export const AnalyticsModal = ({
    * аввалги `byIds` запросимизни такрорлаб юбормаслигимиз керак.
    */
   const initialIdsRef = useRef<number[] | null>(null);
+  const sectionTabsScrollRef = useRef<HTMLDivElement>(null);
 
   const applyPayload = useCallback((payload: FloorReportPayload | null) => {
     setHeaders(payload?.data?.headers ?? []);
@@ -221,6 +237,7 @@ export const AnalyticsModal = ({
       setHeaders([]);
       setMatrix([]);
       setError(null);
+      setAddWorksOpen(false);
       return;
     }
 
@@ -258,6 +275,23 @@ export const AnalyticsModal = ({
     },
     [fetchReportBySection],
   );
+
+  useEffect(() => {
+    if (activeSectionId == null) return;
+    sectionTabsScrollRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+  }, [activeSectionId]);
+
+  const refreshReport = useCallback(async () => {
+    if (activeSectionId != null) {
+      await fetchReportBySection(activeSectionId);
+      return;
+    }
+
+    const ids = initialIdsRef.current;
+    if (ids && ids.length > 0) {
+      await fetchReportByIds(ids);
+    }
+  }, [activeSectionId, fetchReportByIds, fetchReportBySection]);
 
   /** Inline edit state: `{cellId: amount}` буферини сақлаймиз. */
   const [draft, setDraft] = useState<Record<number, number>>({});
@@ -321,7 +355,101 @@ export const AnalyticsModal = ({
     [persistCell],
   );
 
+  const [editingNormaId, setEditingNormaId] = useState<number | null>(null);
+  const [normaDraft, setNormaDraft] = useState<Record<number, number>>({});
+  const [normaBusyIds, setNormaBusyIds] = useState<Set<number>>(new Set());
+  const [deleteNormaId, setDeleteNormaId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setEditingNormaId(null);
+    setNormaDraft({});
+    setNormaBusyIds(new Set());
+    setDeleteNormaId(null);
+  }, [activeSection?.id]);
+
+  const startNormaEdit = useCallback(
+    (workId: number, currentAmount: number) => {
+      setEditingNormaId(workId);
+      setNormaDraft((prev) => ({ ...prev, [workId]: currentAmount }));
+    },
+    [],
+  );
+
+  const cancelNormaEdit = useCallback((workId: number) => {
+    setEditingNormaId((prev) => (prev === workId ? null : prev));
+    setNormaDraft((prev) => {
+      const next = { ...prev };
+      delete next[workId];
+      return next;
+    });
+  }, []);
+
+  const saveNorma = useCallback(
+    async (workId: number) => {
+      const amount = normaDraft[workId] ?? 0;
+      if (amount <= 0) {
+        toast.error("Хатолик", "Норма миқдорини киритинг");
+        return;
+      }
+
+      setNormaBusyIds((prev) => new Set(prev).add(workId));
+      try {
+        await updateFloorAmounts([{ id: workId, amount }]);
+        toast.success("Муваффақиятли", "Норма янгиланди");
+        setEditingNormaId(null);
+        setNormaDraft((prev) => {
+          const next = { ...prev };
+          delete next[workId];
+          return next;
+        });
+        await refreshReport();
+      } catch (e: unknown) {
+        const err = e as { response?: { data?: { message?: string } } };
+        toast.error(
+          "Хатолик",
+          err?.response?.data?.message || "Нормани сақлашда хатолик",
+        );
+      } finally {
+        setNormaBusyIds((prev) => {
+          const next = new Set(prev);
+          next.delete(workId);
+          return next;
+        });
+      }
+    },
+    [normaDraft, refreshReport, toast],
+  );
+
+  const confirmDeleteNorma = useCallback(async () => {
+    if (deleteNormaId == null) return;
+
+    const workId = deleteNormaId;
+    setNormaBusyIds((prev) => new Set(prev).add(workId));
+    try {
+      await deleteFloorWorks([workId]);
+      toast.success("Муваффақиятли", "Иш аналитикадан ўчирилди");
+      setDeleteNormaId(null);
+      if (editingNormaId === workId) {
+        setEditingNormaId(null);
+      }
+      await refreshReport();
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } };
+      toast.error(
+        "Хатолик",
+        err?.response?.data?.message || "Ишни ўчиришда хатолик",
+      );
+    } finally {
+      setNormaBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(workId);
+        return next;
+      });
+    }
+  }, [deleteNormaId, editingNormaId, refreshReport, toast]);
+
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*
         Модал ўлчами:
@@ -351,12 +479,13 @@ export const AnalyticsModal = ({
             Ички блок: `inline-flex` — битта қаторда, кенгайса горизонтал скролл.
           */}
           <div
+            ref={sectionTabsScrollRef}
             className="min-w-0 flex-1 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-track]:bg-transparent"
             role="tablist"
             aria-label="Секциялар"
           >
             <div className="inline-flex items-center gap-2 whitespace-nowrap">
-              {sections.map((s) => {
+              {visibleSections.map((s) => {
                 const isActive = activeSection?.id === s.id;
                 const hasSelection = s.works.length > 0;
                 return (
@@ -367,16 +496,19 @@ export const AnalyticsModal = ({
                     aria-selected={isActive}
                     onClick={() => handleSectionTabClick(s.id)}
                     className={cn(
-                      "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                      "inline-flex max-w-[220px] shrink-0 items-center rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
                       isActive
                         ? "border border-[#1e3a8a] bg-[#eef2ff] text-[#1e3a8a]"
                         : hasSelection
                           ? "border border-[#1e3a8a]/30 bg-white text-[#1e3a8a] hover:bg-[#eef2ff]"
                           : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50",
                     )}
-                    title={s.name}
                   >
-                    {s.name}
+                    <TruncatedTextWithTooltip
+                      text={s.name}
+                      className="min-w-0 max-w-[160px]"
+                      side="top"
+                    />
                     {hasSelection && (
                       <span
                         className={cn(
@@ -395,12 +527,10 @@ export const AnalyticsModal = ({
             </div>
           </div>
 
-          {/* Ўнг томон — "Ишлар қўшиш" тугмаси (доим кўринади, ҳатто `onAddWorks` бўлмаса ҳам). */}
           <button
             type="button"
-            onClick={onAddWorks}
-            className="shrink-0 rounded-md bg-[#1e3a8a] px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-[#1d3380] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={!onAddWorks}
+            onClick={() => setAddWorksOpen(true)}
+            className="shrink-0 rounded-md bg-[#1e3a8a] px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-[#1d3380]"
           >
             Ишлар қўшиш
           </button>
@@ -433,11 +563,41 @@ export const AnalyticsModal = ({
               works={activeSection?.works ?? selectedWorks}
               onCellChange={handleCellChange}
               onUnselectWork={onUnselectWork}
+              editingNormaId={editingNormaId}
+              normaDraft={normaDraft}
+              normaBusyIds={normaBusyIds}
+              onNormaEditStart={startNormaEdit}
+              onNormaEditCancel={cancelNormaEdit}
+              onNormaDraftChange={(workId, amount) =>
+                setNormaDraft((prev) => ({ ...prev, [workId]: amount }))
+              }
+              onNormaSave={saveNorma}
+              onNormaDeleteRequest={setDeleteNormaId}
             />
           )}
         </div>
       </DialogContent>
     </Dialog>
+
+    <AnalyticsAddWorksModal
+      open={addWorksOpen}
+      onOpenChange={setAddWorksOpen}
+      onSuccess={refreshReport}
+    />
+
+    <ConfirmDialog
+      open={deleteNormaId != null}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) setDeleteNormaId(null);
+      }}
+      onConfirm={confirmDeleteNorma}
+      title="Ишни аналитикадан ўчириш"
+      description="Ушбу иш аналитика жадвалидан ўчирилади. Давом этасизми?"
+      confirmText="Ўчириш"
+      cancelText="Бекор қилиш"
+      variant="destructive"
+    />
+    </>
   );
 };
 
@@ -449,6 +609,14 @@ interface AnalyticsTableProps {
   works: BoardWorkItem[];
   onCellChange: (cellId: number, raw: string) => void;
   onUnselectWork?: (workId: number) => void;
+  editingNormaId: number | null;
+  normaDraft: Record<number, number>;
+  normaBusyIds: Set<number>;
+  onNormaEditStart: (workId: number, currentAmount: number) => void;
+  onNormaEditCancel: (workId: number) => void;
+  onNormaDraftChange: (workId: number, amount: number) => void;
+  onNormaSave: (workId: number) => void;
+  onNormaDeleteRequest: (workId: number) => void;
 }
 
 function AnalyticsTable({
@@ -459,6 +627,14 @@ function AnalyticsTable({
   works,
   onCellChange,
   onUnselectWork,
+  editingNormaId,
+  normaDraft,
+  normaBusyIds,
+  onNormaEditStart,
+  onNormaEditCancel,
+  onNormaDraftChange,
+  onNormaSave,
+  onNormaDeleteRequest,
 }: AnalyticsTableProps) {
   /**
    * Backend'дан келаётган header'нинг ҳақиқий ишга мослашуви учун
@@ -474,18 +650,34 @@ function AnalyticsTable({
     );
   };
 
-  /** Ҳужайрани топиш — `reqWorkId` бўйича; топилмаса index бўйича fallback. */
+  /**
+   * Ҳужайрани топиш — фақат `reqWorkId` бўйича.
+   *
+   * Backend жавобида ҳар бир қатор (`matrix[i]`) фақат шу қаватда мавжуд бўлган
+   * ишлар учун ҳужайраларни қайтаради. Headers'да бўлиб, лекин шу қаватда мос
+   * ҳужайраси йўқ устунлар учун — `null` қайтарамиз (render'да "—" чиқади).
+   *
+   * Index бўйича fallback ишлатилмайди — у нотўғри устунга маълумот тушириб
+   * қўяди (масалан, headers[0] устун учун аслида headers[1]'нинг катаги).
+   *
+   * Index бўйича fallback фақат эски API мослиги учун — қачонки на header'да,
+   * на ҳужайрада `reqWorkId/requiredWorkId/id` мавжуд бўлмаса.
+   */
   const findCell = (
     rowCells: FloorReportCell[],
     h: FloorReportHeaderItem,
     headerIdx: number,
   ): FloorReportCell | null => {
     if (!rowCells?.length) return null;
+
     const hid = headerId(h);
     if (hid != null) {
-      const matched = rowCells.find((c) => cellHeaderId(c) === hid);
-      if (matched) return matched;
+      // Бу — асосий йўл. `reqWorkId` мос келса — қайтарамиз, бўлмаса null.
+      return rowCells.find((c) => cellHeaderId(c) === hid) ?? null;
     }
+
+    // Header'да на `reqWorkId`, на `requiredWorkId`, на `id` бўлмаганда —
+    // эски API учун index'га таяниб қайтарамиз. Бу йўл янги API'да ишламайди.
     return rowCells[headerIdx] ?? null;
   };
 
@@ -498,41 +690,140 @@ function AnalyticsTable({
   }
 
   return (
+    /*
+      Sticky жадвал қоидалари:
+      1. Sticky'ни `<thead>`/`<tr>`'га эмас, ҳар бир `<th>`/`<td>` ҳужайрасига беришимиз керак —
+         браузерлар `display: table-header-group`'га sticky'ни турли тарзда қўллайди.
+      2. Биринчи устун (Норма / Бирлик / № / N-Қават) — `sticky left-0` (horizontal).
+      3. Биринчи қатор (Норма) — `sticky top-0` (vertical).
+      4. Чап-юқори бурчак ҳужайра — `top-0 left-0` ва энг юқори z-индекс (30).
+      5. `border-separate` + `border-spacing-0` — sticky ҳужайрада бордерлар бузилмайди.
+      6. Ҳар бир sticky ҳужайра ўз орқа фонига эга бўлсин — пастидан/орқасидан контент кўринмаслиги учун.
+    */
     <div className="rounded-md border border-gray-100">
-      <table className="w-full text-xs">
-        <thead className="sticky top-0 z-10">
-          <tr className="bg-emerald-50">
-            <th className="sticky left-0 z-20 w-[120px] bg-emerald-50 px-3 py-2 text-left text-xs font-semibold text-gray-800">
+      <table className="w-full border-separate border-spacing-0 text-xs">
+        <thead>
+          <tr>
+            <th className="sticky top-0 left-0 z-30 w-[120px] bg-emerald-50 px-3 py-2 text-left text-xs font-semibold text-gray-800 shadow-[inset_-1px_-1px_0_0_#d1fae5]">
               Норма
             </th>
-            {headers.map((h, idx) => (
-              <th
-                key={`norma-${headerKey(h, idx)}`}
-                className="min-w-[120px] px-2 py-2 text-center text-xs font-semibold text-gray-800"
-              >
-                <span className="inline-flex items-center justify-center min-w-[40px] rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-800 ring-1 ring-emerald-100">
-                  {formatNumber(headerNorma(h))}
-                </span>
-              </th>
-            ))}
+            {headers.map((h, idx) => {
+              const workId = headerId(h);
+              const isEditing = workId != null && editingNormaId === workId;
+              const isBusy = workId != null && normaBusyIds.has(workId);
+              const normaValue = headerNorma(h);
+              const draftNorma =
+                workId != null && normaDraft[workId] !== undefined
+                  ? normaDraft[workId]
+                  : normaValue;
+
+              return (
+                <th
+                  key={`norma-${headerKey(h, idx)}`}
+                  className="sticky top-0 z-20 min-w-[132px] bg-emerald-50 px-2 py-2 text-center text-xs font-semibold text-gray-800 shadow-[inset_0_-1px_0_0_#d1fae5]"
+                >
+                  <div className="flex items-center justify-center gap-1.5">
+                    {isEditing ? (
+                      <FormattedNumberInput
+                        value={draftNorma}
+                        onChange={(value) => {
+                          if (workId != null) onNormaDraftChange(workId, value);
+                        }}
+                        className="h-8 w-full max-w-[90px] shrink-0 rounded-full border border-[#1e3a8a]/30 bg-white px-2 text-center text-[11px] font-semibold text-gray-800 shadow-sm focus:border-[#1e3a8a]/50 focus:ring-2 focus:ring-[#1e3a8a]/15"
+                        allowDecimals
+                        emptyWhenZero
+                        allowNegative={false}
+                        disabled={isBusy}
+                      />
+                    ) : (
+                      <span className="inline-flex min-h-8 min-w-[56px] shrink-0 items-center justify-center rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-800 ring-1 ring-emerald-100">
+                        {formatNumber(normaValue)}
+                      </span>
+                    )}
+
+                    {isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (workId != null) void onNormaSave(workId);
+                            }}
+                            disabled={isBusy || workId == null}
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label="Нормани сақлаш"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Check className="size-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (workId != null) onNormaEditCancel(workId);
+                            }}
+                            disabled={isBusy || workId == null}
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label="Таҳрирни бекор қилиш"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (workId != null) {
+                                onNormaEditStart(workId, normaValue);
+                              }
+                            }}
+                            disabled={isBusy || workId == null}
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-[#1e3a8a]/15 bg-white text-[#1e3a8a] transition-colors hover:bg-[#eef2ff] disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label="Нормани таҳрирлаш"
+                          >
+                            <Edit className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (workId != null) onNormaDeleteRequest(workId);
+                            }}
+                            disabled={isBusy || workId == null}
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-red-100 bg-white text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label="Ишни аналитикадан ўчириш"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-3.5" />
+                            )}
+                          </button>
+                        </>
+                      )}
+                  </div>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
-          <tr className="bg-white">
-            <td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-xs text-gray-500">
+          <tr>
+            <td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-xs text-gray-500 shadow-[inset_-1px_0_0_0_#f3f4f6]">
               Бирлик
             </td>
             {headers.map((h, idx) => (
               <td
                 key={`unit-${headerKey(h, idx)}`}
-                className="px-2 py-1.5 text-center text-xs text-gray-600"
+                className="bg-white px-2 py-1.5 text-center text-xs text-gray-600"
               >
                 {h.unit || "—"}
               </td>
             ))}
           </tr>
-          <tr className="bg-gray-50/40">
-            <td className="sticky left-0 z-10 bg-gray-50/40 px-3 py-1.5 text-xs text-gray-500">
+          <tr>
+            <td className="sticky left-0 z-10 bg-gray-50 px-3 py-1.5 text-xs text-gray-500 shadow-[inset_-1px_0_0_0_#f3f4f6]">
               №
             </td>
             {headers.map((h, idx) => {
@@ -540,11 +831,14 @@ function AnalyticsTable({
               return (
                 <td
                   key={`name-${headerKey(h, idx)}`}
-                  className="px-2 py-1.5 text-center text-xs"
-                  title={headerName(h)}
+                  className="bg-gray-50 px-2 py-1.5 text-center text-xs"
                 >
-                  <span className="inline-flex max-w-[180px] items-center gap-1 truncate text-[#1e3a8a]">
-                    <span className="truncate">{headerName(h)}</span>
+                  <span className="inline-flex max-w-[180px] items-center gap-1 text-[#1e3a8a]">
+                    <TruncatedTextWithTooltip
+                      text={headerName(h)}
+                      className="min-w-0 max-w-[150px]"
+                      side="top"
+                    />
                     {onUnselectWork && linked && (
                       <button
                         type="button"
@@ -567,11 +861,8 @@ function AnalyticsTable({
               rowCells.find((c) => typeof c.floor === "number")?.floor ??
               rowIdx + 1;
             return (
-              <tr
-                key={`floor-${floorNum}-${rowIdx}`}
-                className="border-t border-gray-100"
-              >
-                <td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-xs text-gray-700">
+              <tr key={`floor-${floorNum}-${rowIdx}`}>
+                <td className="sticky left-0 z-10 bg-white px-3 py-1.5 text-xs text-gray-700 shadow-[inset_-1px_1px_0_0_#f3f4f6]">
                   {floorNum}-Қават
                 </td>
                 {headers.map((h, idx) => {
@@ -580,7 +871,7 @@ function AnalyticsTable({
                     return (
                       <td
                         key={`cell-empty-${floorNum}-${idx}`}
-                        className="px-2 py-1.5 text-center text-xs text-gray-300"
+                        className="px-2 py-1.5 text-center text-xs text-gray-300 shadow-[inset_0_1px_0_0_#f3f4f6]"
                       >
                         —
                       </td>
@@ -598,7 +889,7 @@ function AnalyticsTable({
                   return (
                     <td
                       key={`cell-${floorNum}-${idx}`}
-                      className="px-2 py-1 text-center"
+                      className="px-2 py-1 text-center shadow-[inset_0_1px_0_0_#f3f4f6]"
                     >
                       <div className="flex items-center justify-center gap-1 text-xs font-semibold text-gray-900">
                         {Math.round(percent)}%
