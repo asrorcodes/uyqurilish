@@ -1708,14 +1708,16 @@ export const getWorkOrderTags = async (
 // ============================================================================
 // FLOOR ANALYTICS REPORTS
 // ----------------------------------------------------------------------------
-// GET /works/boards/requires/floors/reports?sectionId={sectionId}
-// Section bo‘yicha qavatlar bo‘yicha bajarilish hisobotini qaytaradi.
-// Strukturani backend dinamik yuboradi, shuning uchun cell turi flexible
-// (id + amount majburiy, qolganlari optional).
+// GET /works/boards/requires/floors/reports — иккита режим:
+//   1) ?sectionId=X — бўлим бўйича бутун ҳисобот.
+//   2) ?ids=1&ids=2&... — танланган иш картлари бўйича ҳисобот.
+// Структура backend'дан динамик келади (headers + 2D matrix).
 // ============================================================================
 
 export interface FloorReportHeaderItem {
-  /** Required work / order id — column identifier. */
+  /** Янги API'да устун ID си `reqWorkId` сифатида келади. */
+  reqWorkId?: number;
+  /** Эски API мослиги учун — оптинал. */
   requiredWorkId?: number;
   id?: number;
   workType?: string;
@@ -1729,29 +1731,31 @@ export interface FloorReportHeaderItem {
 }
 
 export interface FloorReportCell {
-  /** Қават ёзуви ID — PUT учун. */
-  id: number;
+  /** Қават ёзуви ID — PUT учун (баъзи жавобларда йўқ бўлиши мумкин). */
+  id?: number;
   /** Шу катакдаги ҳажм. */
   amount: number;
   /** Шу катак учун фоиз (бэкэнд ҳисоблаб юбориши мумкин). */
   percent?: number;
-  /** Ушбу катакнинг устуни (header) ID си — мослаштириш учун. */
+  /** Янги API: устун ID си. */
+  reqWorkId?: number;
+  /** Эски API мослиги. */
   requiredWorkId?: number;
-  /** Қават рақами — баъзан матрица қаторида эмас, ҳужайра ичида келади. */
+  /** Қават рақами. */
   floor?: number;
+  /** Бирлик — ҳужайра ичида ёки headerда. */
+  unit?: string | null;
 }
 
-export interface FloorReportRow {
-  /** Қават рақами (1, 2, 3, …). */
-  floor: number;
-  /** Ҳар бир `headers` устунига мос катаклар. */
-  cells: FloorReportCell[];
-}
-
+/**
+ * `matrix` — қаватлар бўйича ҳужайралар (2D массив).
+ * Ҳар бир `matrix[floorIdx]` — шу қаватдаги ҳужайралар рўйхати (бўш бўлиши ҳам мумкин).
+ * Қаватнинг ҳақиқий рақами `cell.floor` ёки `floorIdx + 1` орқали аниқланади.
+ */
 export interface FloorReportPayload {
   data: {
     headers: FloorReportHeaderItem[];
-    matrix: FloorReportRow[];
+    matrix: FloorReportCell[][];
   };
   message: string | null;
   statusCode: number;
@@ -1764,12 +1768,28 @@ export interface FloorReportPayload {
   time?: string;
 }
 
+/**
+ * `getFloorsReport` — иккита режимда ишлайди:
+ * - `{ ids: [1, 2, 3] }` — танланган иш картларининг ID лари.
+ *   So‘rov: `?ids=1&ids=2&ids=3`.
+ * - `{ sectionId: 56 }` — бўлим бўйича бутун ҳисобот.
+ *   So‘rov: `?sectionId=56`.
+ */
+export type FloorsReportArgs =
+  | { sectionId: number }
+  | { ids: number[] };
+
 export const getFloorsReport = async (
-  sectionId: number,
+  args: FloorsReportArgs,
 ): Promise<FloorReportPayload> => {
+  const searchParams = new URLSearchParams();
+  if ("ids" in args) {
+    args.ids.forEach((id) => searchParams.append("ids", String(id)));
+  } else {
+    searchParams.append("sectionId", String(args.sectionId));
+  }
   const res = await api.get<FloorReportPayload>(
-    "/works/boards/requires/floors/reports",
-    { params: { sectionId } },
+    `/works/boards/requires/floors/reports?${searchParams.toString()}`,
   );
   return res.data;
 };

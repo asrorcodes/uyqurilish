@@ -213,13 +213,14 @@ export function useBoardSelection({
     onOpenRequestMoneyModal();
   }, [selectedWorks.length, toast, onOpenRequestMoneyModal]);
 
+  /**
+   * "📊 Аналитика" — танлов бўлмаса ҳам очилади.
+   * - Танлов > 0 → `?ids=...` режимида юкланади.
+   * - Танлов === 0 → биринчи секция бўйича юкланади (модал ичида).
+   */
   const handleAnalytics = useCallback(() => {
-    if (selectedWorks.length === 0) {
-      toast.error("Хатолик", "Ишлар танланмаган");
-      return;
-    }
     onOpenAnalyticsModal();
-  }, [selectedWorks.length, toast, onOpenAnalyticsModal]);
+  }, [onOpenAnalyticsModal]);
 
   const handleRequestMoneySuccess = useCallback(() => {
     setSelectedWorkIds([]);

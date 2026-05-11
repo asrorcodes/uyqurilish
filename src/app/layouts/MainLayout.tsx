@@ -507,18 +507,21 @@ const MainLayout = memo(function MainLayout() {
               </div>
             )}
 
-            {/* Board page selection actions */}
-            {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (
+            {/* Board page actions — Аналитика тугмаси селекциядан мустақил доим кўринади. */}
+            {isBoardPage && boardHeader && (
               <div className="flex items-center gap-3 ml-auto">
-                <span className="text-sm text-gray-700">
-                  <span className="font-semibold">
-                    {boardHeader.selectedCount}
-                  </span>{" "}
-                  та иш танланган
-                </span>
+                {boardHeader.selectedCount > 0 && (
+                  <span className="text-sm text-gray-700">
+                    <span className="font-semibold">
+                      {boardHeader.selectedCount}
+                    </span>{" "}
+                    та иш танланган
+                  </span>
+                )}
                 <div className="flex items-center gap-2">
                   {/* CREATED (Жараёнда): WAREHOUSEMAN — faqat Resurs so'rash; boshqalar — Arxivlash */}
-                  {boardHeader.selectedStatus === "CREATED" && (
+                  {boardHeader.selectedCount > 0 &&
+                    boardHeader.selectedStatus === "CREATED" && (
                     <>
                       {isWarehouseman &&
                         boardHeader.selectedWorkIdsForResourceRequest?.length >
@@ -547,21 +550,12 @@ const MainLayout = memo(function MainLayout() {
                           📦 Архивлаш
                         </Button>
                       )}
-                      {boardHeader.onAnalytics && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-gray-300"
-                          onClick={boardHeader.onAnalytics}
-                        >
-                          📊 Аналитика
-                        </Button>
-                      )}
                     </>
                   )}
 
                   {/* IN_PROGRESS (Кутилмоқда): WAREHOUSEMAN — faqat Yakunlash; boshqalar — Pul so'rash, Yakunlash */}
-                  {boardHeader.selectedStatus === "IN_PROGRESS" && (
+                  {boardHeader.selectedCount > 0 &&
+                    boardHeader.selectedStatus === "IN_PROGRESS" && (
                     <>
                       {isAdmin &&
                         boardHeader.selectedWorkIdsForResourceRequest?.length >
@@ -611,20 +605,11 @@ const MainLayout = memo(function MainLayout() {
                             ✓ Якунлаш
                           </Button>
                         )}
-                      {boardHeader.onAnalytics && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-gray-300"
-                          onClick={boardHeader.onAnalytics}
-                        >
-                          📊 Аналитика
-                        </Button>
-                      )}
                     </>
                   )}
 
-                  {boardHeader.selectedStatus === "FINISHED" && (
+                  {boardHeader.selectedCount > 0 &&
+                    boardHeader.selectedStatus === "FINISHED" && (
                     <>
                       {(() => {
                         const originalStatuses =
@@ -666,20 +651,22 @@ const MainLayout = memo(function MainLayout() {
                                 📦 Архивлаш
                               </Button>
                             )}
-                            {boardHeader.onAnalytics && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="border-gray-300"
-                                onClick={boardHeader.onAnalytics}
-                              >
-                                📊 Аналитика
-                              </Button>
-                            )}
                           </>
                         );
                       })()}
                     </>
+                  )}
+
+                  {/* Аналитика — танловдан мустақил, доим кўринади. */}
+                  {boardHeader.onAnalytics && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-gray-300"
+                      onClick={boardHeader.onAnalytics}
+                    >
+                      📊 Аналитика
+                    </Button>
                   )}
                 </div>
               </div>
