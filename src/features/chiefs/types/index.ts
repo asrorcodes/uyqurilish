@@ -176,3 +176,41 @@ export interface ChiefResponse<T> {
   statusCode: number;
   metadata: Metadata | null;
 }
+
+// ======================================
+// SALARIES TYPES
+// ======================================
+
+export interface SalaryHeaderMonth {
+  name: string;
+  year: number;
+}
+
+export interface SalaryFinanceEntry {
+  name: string;
+  amount: number;
+  year: number;
+}
+
+export interface SalaryBodyItem {
+  id: number;
+  fullName: string;
+  job: string;
+  total: number;
+  rest: number;
+  finance: SalaryFinanceEntry[];
+}
+
+export interface SalariesData {
+  header: SalaryHeaderMonth[];
+  bodies: SalaryBodyItem[];
+  years: number[];
+}
+
+export interface SalariesApiResponse {
+  data: SalariesData;
+  message: string | null;
+  statusCode: number;
+  metadata: Metadata | null;
+  time: string;
+}

@@ -9,6 +9,7 @@ import type {
   ChiefWorksResponse,
   ChiefInstrumentsResponse,
   WorkTransaction,
+  SalariesApiResponse,
 } from "../types/index";
 
 // ======================================
@@ -65,6 +66,33 @@ export const chiefsGet = async (
 export const getChiefJobs = async (): Promise<string[]> => {
   const res = await api.get<{ data: string[] }>("/chiefs/jobs");
   return res.data.data ?? [];
+};
+
+// ======================================
+// SALARIES API
+// ======================================
+
+export interface ChiefsSalariesParams {
+  buildingId: number;
+  search?: string;
+  year?: number;
+  page?: number;
+  size?: number;
+}
+
+export const chiefsSalariesGet = async (
+  params: ChiefsSalariesParams,
+): Promise<SalariesApiResponse> => {
+  const query = new URLSearchParams();
+  query.append("buildingId", String(params.buildingId));
+  query.append("page", String(params.page ?? 0));
+  query.append("size", String(params.size ?? 100));
+  if (params.search?.trim()) query.append("search", params.search);
+  if (params.year) query.append("year", String(params.year));
+  const res = await api.get<SalariesApiResponse>(
+    `/chiefs/salaries?${query.toString()}`,
+  );
+  return res.data;
 };
 
 // API response uchun umumiy tip

@@ -18,4 +18,6 @@ export const chiefsKeys = {
       params.end ?? "",
     ] as const,
   jobs: () => [...chiefsKeys.all, "jobs"] as const,
+  salaries: (buildingId: number, search?: string, year?: number) =>
+    [...chiefsKeys.all, "salaries", buildingId, search ?? "", year ?? 0] as const,
 };
