@@ -885,7 +885,6 @@ function AnalyticsTable({
                   const isSaving =
                     cellId != null ? savingIds.has(cellId) : false;
                   const percent = cell.percent ?? 0;
-                  const unit = cell.unit ?? h.unit ?? "";
                   return (
                     <td
                       key={`cell-${floorNum}-${idx}`}
@@ -908,11 +907,6 @@ function AnalyticsTable({
                         }}
                         className="mx-auto mt-0.5 block w-full max-w-[90px] rounded border border-transparent bg-transparent px-1 py-0 text-center text-[11px] text-gray-500 outline-none transition-colors focus:border-[#1e3a8a]/40 focus:bg-white"
                       />
-                      {unit && (
-                        <div className="text-[10px] leading-tight text-gray-400">
-                          {unit}
-                        </div>
-                      )}
                     </td>
                   );
                 })}

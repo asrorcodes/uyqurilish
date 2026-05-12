@@ -4,7 +4,6 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,10 @@ import { TablePagination } from "@/components/common/table-pagination/components
 import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { useAppToast } from "@/components/common/toast";
 import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
+import { WorkCategoryMultiSelectField, useWorkCategoriesAll } from "@/components/common/work-categories";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
+import { useBuildingSectionV1 } from "@/hooks/common/useBuildingSection";
 import {
   getFloorWorkSelections,
   updateFloorAmounts,
@@ -34,17 +37,49 @@ export const AnalyticsAddWorksModal = ({
   onSuccess,
 }: AnalyticsAddWorksModalProps) => {
   const toast = useAppToast();
+  const { buildings, loading: buildingsLoading } = useUserBuildings();
+  const { categoriesAll, loading: categoriesLoading } = useWorkCategoriesAll();
   const [items, setItems] = useState<FloorWorkSelectionItem[]>([]);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(PAGE_SIZE);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [buildingIds, setBuildingIds] = useState<string[]>([]);
+  const [sectionIds, setSectionIds] = useState<string[]>([]);
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [amounts, setAmounts] = useState<Record<number, number>>({});
+
+  const singleBuildingId = useMemo(() => {
+    if (buildingIds.length === 1) return Number(buildingIds[0]);
+    return null;
+  }, [buildingIds]);
+
+  const { buildingSection: sections, loading: sectionsLoading } =
+    useBuildingSectionV1(singleBuildingId ?? undefined);
+
+  const buildingOptions = useMemo(
+    () =>
+      buildings.map((b: { id: number | string; name: string }) => ({
+        label: b.name,
+        value: String(b.id),
+      })),
+    [buildings],
+  );
+
+  const sectionOptions = useMemo(() => {
+    if (singleBuildingId == null) return [];
+    return sections.map((s: { id: number | string; name: string }) => ({
+      label: s.name,
+      value: String(s.id),
+    }));
+  }, [sections, singleBuildingId]);
+
+  const hasRequiredBuilding = buildingIds.length > 0;
 
   useEffect(() => {
     if (!open) return;
@@ -60,6 +95,9 @@ export const AnalyticsAddWorksModal = ({
       setTotal(0);
       setSearch("");
       setDebouncedSearch("");
+      setBuildingIds([]);
+      setSectionIds([]);
+      setCategoryIds([]);
       setError(null);
       setSelectedIds(new Set());
       setAmounts({});
@@ -68,7 +106,29 @@ export const AnalyticsAddWorksModal = ({
   }, [open]);
 
   useEffect(() => {
+    if (
+      open &&
+      !buildingsLoading &&
+      buildings.length > 0 &&
+      buildingIds.length === 0
+    ) {
+      setBuildingIds([String(buildings[0].id)]);
+    }
+  }, [open, buildingsLoading, buildings, buildingIds.length]);
+
+  useEffect(() => {
     if (!open) return;
+    setSectionIds([]);
+  }, [open, singleBuildingId]);
+
+  useEffect(() => {
+    if (!open || !hasRequiredBuilding) {
+      setItems([]);
+      setTotal(0);
+      setError(null);
+      setLoading(false);
+      return;
+    }
 
     let cancelled = false;
     setLoading(true);
@@ -78,6 +138,9 @@ export const AnalyticsAddWorksModal = ({
       page,
       size,
       search: debouncedSearch,
+      buildingIds,
+      sectionIds,
+      categoryIds,
     })
       .then((res) => {
         if (cancelled) return;
@@ -99,7 +162,16 @@ export const AnalyticsAddWorksModal = ({
     return () => {
       cancelled = true;
     };
-  }, [open, page, size, debouncedSearch]);
+  }, [
+    open,
+    page,
+    size,
+    debouncedSearch,
+    buildingIds,
+    sectionIds,
+    categoryIds,
+    hasRequiredBuilding,
+  ]);
 
   const selectedCount = selectedIds.size;
 
@@ -197,16 +269,87 @@ export const AnalyticsAddWorksModal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90vh] w-[95vw] !max-w-[1100px] flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="border-b border-gray-100 px-5 py-4 text-left">
-          <DialogTitle className="text-base font-semibold text-gray-900">
-            Ишлар қўшиш
-          </DialogTitle>
-          <p className="text-sm text-gray-500">
-            Аналитика жадвалига қўшиш учун ишларни танланг
-          </p>
-        </DialogHeader>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-gray-100 px-4 py-3">
+          <div className="min-w-[180px] shrink-0 space-y-0.5">
+            <DialogTitle className="text-base font-semibold leading-tight text-gray-900">
+              Ишлар қўшиш
+            </DialogTitle>
+            <p className="text-xs leading-snug text-gray-500">
+              Аналитика жадвалига қўшиш учун ишларни танланг
+            </p>
+          </div>
 
-        <div className="border-b border-gray-100 px-5 py-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-end justify-end gap-2">
+            <div className="w-[148px] space-y-0.5">
+              <label className="block text-[10px] font-semibold uppercase tracking-wide text-gray-600">
+                Объект <span className="text-red-500">*</span>
+              </label>
+              <MultiSelectEditableCombobox
+                values={buildingIds}
+                options={buildingOptions}
+                onChange={(vals) => {
+                  setBuildingIds(vals);
+                  setPage(0);
+                }}
+                placeholder="Объектни танланг"
+                searchPlaceholder="Қидириш..."
+                emptyMessage={
+                  buildingsLoading ? "Юкланмоқда…" : "Натижа топилмади"
+                }
+                allowCustomValue={false}
+              />
+            </div>
+
+            <div className="w-[148px] space-y-0.5">
+              <label className="block text-[10px] font-semibold uppercase tracking-wide text-gray-600">
+                Бўлим
+              </label>
+              <MultiSelectEditableCombobox
+                values={sectionIds}
+                options={sectionOptions}
+                onChange={(vals) => {
+                  setSectionIds(vals);
+                  setPage(0);
+                }}
+                placeholder={
+                  buildingIds.length === 0
+                    ? "Аввал объектни танланг"
+                    : buildingIds.length > 1
+                      ? "Битта объект танланг"
+                      : "Бўлим (ихтиёрий)"
+                }
+                searchPlaceholder="Қидириш..."
+                emptyMessage={
+                  sectionsLoading ? "Юкланмоқда…" : "Натижа топилмади"
+                }
+                allowCustomValue={false}
+              />
+            </div>
+
+            <div className="w-[148px] space-y-0.5">
+              <label className="block text-[10px] font-semibold uppercase tracking-wide text-gray-600">
+                Категория
+              </label>
+              <WorkCategoryMultiSelectField
+                className="w-full"
+                values={categoryIds}
+                onChange={(vals) => {
+                  setCategoryIds(vals);
+                  setPage(0);
+                }}
+                categories={categoriesAll}
+                hasMore={false}
+                isLoadingMore={false}
+                onLoadMore={() => {}}
+                placeholder={
+                  categoriesLoading ? "Юкланмоқда…" : "Категория (ихтиёрий)"
+                }
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="border-b border-gray-100 px-4 py-2">
           <Input
             value={search}
             onChange={(e) => {
@@ -214,12 +357,17 @@ export const AnalyticsAddWorksModal = ({
               setPage(0);
             }}
             placeholder="Қидириш..."
-            className="h-9"
+            className="h-8"
+            disabled={!hasRequiredBuilding}
           />
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto px-5 py-3">
-          {loading ? (
+          {!hasRequiredBuilding ? (
+            <div className="py-12 text-center text-sm text-gray-500">
+              Ишлар рўйхати учун камида битта объектни танланг
+            </div>
+          ) : loading ? (
             <div className="flex items-center justify-center py-16 text-gray-500">
               <Loader2 className="mr-2 size-5 animate-spin" />
               Юкланмоқда…
@@ -243,7 +391,6 @@ export const AnalyticsAddWorksModal = ({
                       aria-label="Жорий саҳифадаги барча ишларни танлаш"
                     />
                   </th>
-                  <th className="sticky top-0 z-10 bg-white pb-2">Иш коди</th>
                   <th className="sticky top-0 z-10 bg-white pb-2">Иш номи</th>
                   <th className="sticky top-0 z-10 bg-white pb-2">Бирлик</th>
                   <th className="sticky top-0 z-10 bg-white pb-2 text-right">
@@ -263,20 +410,13 @@ export const AnalyticsAddWorksModal = ({
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() => toggleSelect(item)}
-                          aria-label={`${item.workCode} ишини танлаш`}
+                          aria-label={`${item.workType} ишини танлаш`}
                         />
                       </td>
-                      <td className="max-w-[180px] py-2.5 pr-3">
-                        <TruncatedTextWithTooltip
-                          text={item.workCode}
-                          className="block max-w-[160px] font-mono text-xs text-[#1e3a8a]"
-                          side="top"
-                        />
-                      </td>
-                      <td className="max-w-[320px] py-2.5 pr-3 text-gray-800">
+                      <td className="max-w-[420px] py-2.5 pr-3 text-gray-800">
                         <TruncatedTextWithTooltip
                           text={item.workType}
-                          className="block max-w-[300px]"
+                          className="block max-w-[400px]"
                           side="top"
                         />
                       </td>

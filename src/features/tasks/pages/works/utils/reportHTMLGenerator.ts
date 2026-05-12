@@ -25,6 +25,89 @@ const formatDateFull = (dateString: string) => {
   });
 };
 
+const pickText = (...values: unknown[]): string => {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim();
+    }
+    if (value && typeof value === 'object') {
+      const record = value as Record<string, unknown>;
+      const nested = pickText(
+        record.fullName,
+        record.name,
+        record.username,
+        record.value,
+      );
+      if (nested) return nested;
+    }
+  }
+  return '';
+};
+
+const displayPersonValue = (value: string) =>
+  value || '__________________________';
+
+const getWorksReportTitle = (data: any): string => {
+  if (!Array.isArray(data?.works) || data.works.length === 0) {
+    return 'Иш ҳисоботи';
+  }
+
+  const names = data.works
+    .map((work: { name?: string }) => work?.name?.trim())
+    .filter((name: string | undefined): name is string => Boolean(name));
+
+  const uniqueNames = [...new Set(names)];
+  return uniqueNames.join(', ') || 'Иш ҳисоботи';
+};
+
+const getReportPeople = (data: any, bossInfo: string) => {
+  const brigadirName = pickText(
+    bossInfo,
+    data?.bossName,
+    data?.chiefName,
+    data?.birgadirName,
+    data?.boss,
+    data?.chief,
+    data?.brigadir,
+  );
+  const brigadirJob = pickText(
+    data?.bossJobTitle,
+    data?.chiefJobTitle,
+    data?.bossJob,
+    data?.jobTitle,
+    data?.chief?.jobTitle,
+    data?.boss?.jobTitle,
+  );
+  const brigadirPhone = pickText(
+    data?.bossPhoneNumber,
+    data?.bossPhone,
+    data?.chiefPhone,
+    data?.phoneNumber,
+    data?.chief?.phone,
+    data?.boss?.phone,
+  );
+
+  return {
+    prorab: pickText(
+      data?.prorabName,
+      data?.foremanName,
+      data?.prorab,
+      data?.foreman,
+    ),
+    omborchi: pickText(
+      data?.omborchiName,
+      data?.warehousemanName,
+      data?.storekeeperName,
+      data?.omborchi,
+      data?.warehouseman,
+      data?.storekeeper,
+    ),
+    brigadirName,
+    brigadirJob,
+    brigadirPhone,
+  };
+};
+
 export const generateReportHTML = async (
   data: any,
   workOrderId: number,
@@ -47,9 +130,11 @@ export const generateReportHTML = async (
   }
 
   const organizationName = data.organizationName ?? '';
+  const reportTitle = getWorksReportTitle(data);
+  const people = getReportPeople(data, bossName);
 
   return `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Masul Shaxs Hisoboti - ${bossName}</title>
+    <title>${reportTitle}</title>
     <style>
       @page { size: A4; margin: 15mm; }
       body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.4; color: #000; background: #fff; }
@@ -72,7 +157,7 @@ export const generateReportHTML = async (
       td.amount, td.price, td.total { text-align: right; white-space: nowrap; }
       .total-row { background: #f5f5f5; font-weight: bold; }
       .total-summary { margin-top: 10px; font-size: 11pt; font-weight: bold; }
-      .signatures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 30px; page-break-inside: avoid; break-inside: avoid-page; }
+      .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 30px; page-break-inside: avoid; break-inside: avoid-page; }
       .signature-box { border: 1px solid #000; padding: 10px; min-height: 80px; text-align: center; page-break-inside: avoid; break-inside: avoid-page; }
       .signature-label { font-size: 9pt; margin-bottom: 5px; font-weight: bold; }
       .signature-line { border-top: 1px solid #000; margin-top: 40px; padding-top: 5px; font-size: 9pt; }
@@ -89,15 +174,14 @@ export const generateReportHTML = async (
       </div>
       <div class="company-name">${organizationName}</div>
       <div class="header-title">
-        <div class="subtitle">Masul Shaxs Hisoboti - ${bossName}</div>
+        <div class="subtitle">${reportTitle}</div>
       </div>
       <div class="person-info">
-        <div class="person-info-item"><span class="person-info-label">Участка бошлиги:</span><span>__________________________</span></div>
-        <div class="person-info-item"><span class="person-info-label">Прораб:</span><span>__________________________</span></div>
-        <div class="person-info-item"><span class="person-info-label">Склад:</span><span>__________________________</span></div>
-        <div class="person-info-item"><span class="person-info-label">Бригадир: (Ф.И.Ш.)</span><span>${bossName}</span></div>
-        <div class="person-info-item"><span class="person-info-label">Бригадир касби:</span><span>__________________________</span></div>
-        <div class="person-info-item"><span class="person-info-label">Бригадир теле номери:</span><span>__________________________</span></div>
+        <div class="person-info-item"><span class="person-info-label">Прораб:</span><span>${displayPersonValue(people.prorab)}</span></div>
+        <div class="person-info-item"><span class="person-info-label">Омборчи:</span><span>${displayPersonValue(people.omborchi)}</span></div>
+        <div class="person-info-item"><span class="person-info-label">Бригадир (Ф.И.Ш.):</span><span>${displayPersonValue(people.brigadirName)}</span></div>
+        <div class="person-info-item"><span class="person-info-label">Бригадир касби:</span><span>${displayPersonValue(people.brigadirJob)}</span></div>
+        <div class="person-info-item"><span class="person-info-label">Бригадир теле номери:</span><span>${displayPersonValue(people.brigadirPhone)}</span></div>
       </div>
       <div class="naryad-header">Наряд № ${String(workOrderId).padStart(
         3,
@@ -208,20 +292,16 @@ export const generateReportHTML = async (
         )}</th></table>
       <div class="signatures">
         <div class="signature-box">
-          <div class="signature-label">Учаска бошлиги:</div>
-          <div class="signature-line"></div>
-        </div>
-        <div class="signature-box">
           <div class="signature-label">Прораб:</div>
-          <div class="signature-line"></div>
+          <div class="signature-line">${displayPersonValue(people.prorab)}</div>
         </div>
         <div class="signature-box">
-          <div class="signature-label">Склад:</div>
-          <div class="signature-line"></div>
+          <div class="signature-label">Омборчи:</div>
+          <div class="signature-line">${displayPersonValue(people.omborchi)}</div>
         </div>
         <div class="signature-box">
           <div class="signature-label">Бригадир:</div>
-          <div class="signature-line"></div>
+          <div class="signature-line">${displayPersonValue(people.brigadirName)}</div>
         </div>
       </div>
       <div class="footer">${dateStr}, ${timeStr}</div>

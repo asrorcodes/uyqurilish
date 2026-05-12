@@ -1834,6 +1834,9 @@ export const getFloorWorkSelections = async (params: {
   page?: number;
   size?: number;
   search?: string;
+  buildingIds?: string[];
+  sectionIds?: string[];
+  categoryIds?: string[];
 }): Promise<FloorWorkSelectionsResponse> => {
   const searchParams = new URLSearchParams();
   searchParams.append("page", String(params.page ?? 0));
@@ -1841,6 +1844,15 @@ export const getFloorWorkSelections = async (params: {
   if (params.search?.trim()) {
     searchParams.append("search", params.search.trim());
   }
+  params.buildingIds?.forEach((id) => {
+    if (id) searchParams.append("buildingId", id);
+  });
+  params.sectionIds?.forEach((id) => {
+    if (id) searchParams.append("sectionId", id);
+  });
+  params.categoryIds?.forEach((id) => {
+    if (id) searchParams.append("categoryId", id);
+  });
   const res = await api.get<FloorWorkSelectionsResponse>(
     `/works/boards/requires/selections?${searchParams.toString()}`,
   );
