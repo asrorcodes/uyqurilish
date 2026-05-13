@@ -44,11 +44,6 @@ export const ViewCreatedWorkModal = memo(function ViewCreatedWorkModal({
                   </span>
                 )}
 
-                {state.workDetail?.unit && (
-                  <span className="text-gray-500">
-                    ({state.workDetail.unit})
-                  </span>
-                )}
                 {(() => {
                   const buildingName =
                     state.workDetail?.buildingName || work.buildingName;

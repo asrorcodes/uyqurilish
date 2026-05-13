@@ -275,6 +275,8 @@ export const useBoardDataQuery = (
         return {
           finished: r2.data,
           finishedTotal: r2.total,
+          completedCount: r2.data.length,
+          completedTotal: r2.total,
         };
       }
       if (isForeman) {
@@ -293,6 +295,10 @@ export const useBoardDataQuery = (
         return {
           finished: [...r2.data, ...r3.data],
           finishedTotal: (r2.total ?? 0) + (r3.total ?? 0),
+          pendingCount: r2.data.length,
+          pendingTotal: r2.total,
+          completedCount: r3.data.length,
+          completedTotal: r3.total,
         };
       }
       const [r2, r3] = await Promise.all([
@@ -310,6 +316,10 @@ export const useBoardDataQuery = (
       return {
         finished: [...r2.data, ...r3.data],
         finishedTotal: (r2.total ?? 0) + (r3.total ?? 0),
+        pendingCount: r2.data.length,
+        pendingTotal: r2.total,
+        completedCount: r3.data.length,
+        completedTotal: r3.total,
       };
     },
     initialPageParam: 0,
@@ -324,10 +334,26 @@ export const useBoardDataQuery = (
       ) {
         return undefined;
       }
-      /** Bir sahifada ikkita GET (PENDING + COMPLETED) — maksimal elementlar soni */
-      const maxChunk =
-        isWarehouseman && !isForeman ? PAGE_SIZE : PAGE_SIZE * 2;
-      if (n < maxChunk) return undefined;
+
+      const loadedPending = allPages.reduce(
+        (s, p) => s + (p.pendingCount ?? 0),
+        0,
+      );
+      const loadedCompleted = allPages.reduce(
+        (s, p) => s + (p.completedCount ?? 0),
+        0,
+      );
+      const pendingTotal = lastPage.pendingTotal;
+      const completedTotal = lastPage.completedTotal;
+
+      const pendingHasMore =
+        (lastPage.pendingCount ?? 0) >= PAGE_SIZE &&
+        (pendingTotal === undefined || loadedPending < pendingTotal);
+      const completedHasMore =
+        (lastPage.completedCount ?? 0) >= PAGE_SIZE &&
+        (completedTotal === undefined || loadedCompleted < completedTotal);
+
+      if (!pendingHasMore && !completedHasMore) return undefined;
       return allPages.length;
     },
     staleTime: BOARD_STALE_MS,

@@ -93,7 +93,6 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                 categoryName={state.categoryName}
                 workCode={state.workCode}
                 workTypeName={state.workTypeName}
-                unit={state.unit}
                 work={work}
                 workOrderDetail={state.workOrderDetail}
                 currentStatus={state.currentStatus}

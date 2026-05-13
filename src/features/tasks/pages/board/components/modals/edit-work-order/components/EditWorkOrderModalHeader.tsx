@@ -16,7 +16,8 @@ export interface EditWorkOrderModalHeaderProps {
   categoryName?: string;
   workCode: string;
   workTypeName: string;
-  unit: string;
+  /** Unit header'da ko'rsatilmaydi; eski chaqiruvlar bilan moslik uchun optional. */
+  unit?: string;
   work: BoardWorkItem;
   workOrderDetail: WorkOrderDetail | null;
   currentStatus: "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | "COMPLETED" | null;
@@ -36,7 +37,6 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
   categoryName,
   workCode: _workCode,
   workTypeName: _workTypeName,
-  unit,
   work,
   workOrderDetail,
   currentStatus,
@@ -63,7 +63,6 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
             {categoryName}
           </span>
         )}
-        {unit && <span className="text-gray-500">({unit})</span>}
         {(buildingName || sectionName) && (
           <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 border border-gray-200 px-3 py-1.5 text-base font-semibold text-gray-800 shrink-0">
             {buildingName && (

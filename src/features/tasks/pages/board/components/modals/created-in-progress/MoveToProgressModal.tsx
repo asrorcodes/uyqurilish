@@ -233,9 +233,6 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                     {work.categoryName}
                   </span>
                 )}
-                {work.unit && (
-                  <span className="text-gray-500 text-sm">({work.unit})</span>
-                )}
                 {(buildingName || sectionName) && (
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 border border-gray-200 px-3 py-1.5 text-base font-semibold text-gray-800 shrink-0">
                     {buildingName && (
@@ -312,7 +309,15 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                     })()}
 
                     {/* Row 1 */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Бирлик
+                        </div>
+                        <div className="inline-flex h-9 min-w-12 items-center justify-center rounded-md border border-gray-300 bg-gray-50 px-3 text-base font-semibold text-gray-700">
+                          {unit || work.unit || "—"}
+                        </div>
+                      </div>
                       <div>
                         <div className="text-xs text-gray-600 mb-1">
                           Иш миқдори
@@ -332,8 +337,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                           />
                         ) : (
                           <div className="text-sm font-medium text-gray-900">
-                            {formatNumberSpace(amount)}{" "}
-                            {unit || work.unit || ""}
+                            {formatNumberSpace(amount)}
                           </div>
                         )}
                       </div>

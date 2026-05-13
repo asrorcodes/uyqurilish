@@ -144,21 +144,26 @@ export const ViewCreatedWorkContent = ({
                 );
               })()}
 
-              {/* Row 1 — Иш миқдори | Бирлик нархи | Умумий сумма | Бригадир */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              {/* Row 1 — Бирлик | Иш миқдори | Бирлик нархи | Умумий сумма */}
+              <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">Бирлик</div>
+                  <div className="inline-flex h-9 min-w-12 items-center justify-center rounded-md border border-gray-300 bg-gray-50 px-3 text-base font-semibold text-gray-700">
+                    {workDetail?.unit || work.unit || "—"}
+                  </div>
+                </div>
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
-                  <div className="text-sm font-medium text-gray-900">
+                  <div className="flex h-9 items-center text-sm font-medium text-gray-900">
                     {(workDetail?.amount ?? work.amount ?? 0).toLocaleString(
                       "en-US",
                       { maximumFractionDigits: 4 },
-                    )}{" "}
-                    {workDetail?.unit || work.unit || ""}
+                    )}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Бирлик нархи</div>
-                  <div className="text-sm font-medium text-gray-900">
+                  <div className="flex h-9 items-center text-sm font-medium text-gray-900">
                     {workDetail?.unitPrice
                       ? `${workDetail.unitPrice.toLocaleString("en-US", { maximumFractionDigits: 4 })} UZS`
                       : fetching
@@ -168,7 +173,7 @@ export const ViewCreatedWorkContent = ({
                 </div>
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
-                  <div className="text-sm font-semibold text-gray-900">
+                  <div className="flex h-9 items-center text-sm font-semibold text-gray-900">
                     {workDetail
                       ? `${totalSum.toLocaleString("en-US", { maximumFractionDigits: 4 })} UZS`
                       : fetching
@@ -176,16 +181,16 @@ export const ViewCreatedWorkContent = ({
                         : "—"}
                   </div>
                 </div>
+              </div>
+
+              {/* Row 2 — Бригадир | Бошланиш сана | Тугаш сана */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Бригадир</div>
                   <div className="text-sm font-medium text-gray-900 truncate">
                     {workDetail?.username ?? "—"}
                   </div>
                 </div>
-              </div>
-
-              {/* Row 2 — Бошланиш сана | Тугаш сана */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <div className="text-xs text-gray-600 mb-1">
                     Бошланиш сана

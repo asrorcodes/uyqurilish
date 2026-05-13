@@ -211,8 +211,14 @@ export const DetailsSidebar = memo(function DetailsSidebar({
         </div>
       )}
 
-      {/* Row 1 — Иш миқдори | Бирлик нархи | Умумий сумма */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {/* Row 1 — Бирлик | Иш миқдори | Бирлик нархи | Умумий сумма */}
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-[120px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <div className="text-xs text-gray-600 mb-1">Бирлик</div>
+          <div className="inline-flex h-9 min-w-12 items-center justify-center rounded-md border border-gray-300 bg-gray-50 px-3 text-base font-semibold text-gray-700">
+            {unit || work.unit || "—"}
+          </div>
+        </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">
             Иш миқдори <span className="text-red-500">*</span>
@@ -241,7 +247,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
         </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
-          <div className="text-sm font-semibold text-gray-900">
+          <div className="flex h-9 items-center text-sm font-semibold text-gray-900">
             {totalSum
               ? `${formatNumberWithDecimalsLocal(totalSum)} UZS`
               : fetching

@@ -657,17 +657,19 @@ const MainLayout = memo(function MainLayout() {
                     </>
                   )}
 
-                  {/* Аналитика — танловдан мустақил, доим кўринади. */}
-                  {boardHeader.onAnalytics && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-gray-300"
-                      onClick={boardHeader.onAnalytics}
-                    >
-                      📊 Аналитика
-                    </Button>
-                  )}
+                  {/*
+                    Аналитика — vaqtincha o'chirildi.
+                    {boardHeader.onAnalytics && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-gray-300"
+                        onClick={boardHeader.onAnalytics}
+                      >
+                        📊 Аналитика
+                      </Button>
+                    )}
+                  */}
                 </div>
               </div>
             )}
