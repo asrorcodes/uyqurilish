@@ -1,32 +1,55 @@
+import { useEffect } from "react";
 import {
   useRouteError,
   isRouteErrorResponse,
   useNavigate,
 } from "react-router-dom";
 
+const RELOAD_FLAG = "uyqurilish:chunk-reload";
+
 export default function RouteErrorBoundary() {
   const error = useRouteError();
   const navigate = useNavigate();
 
-  // "Failed to fetch dynamically imported module" — chunk yuklanmadi (deploy'dan keyin bo'lishi mumkin)
+  // "Failed to fetch dynamically imported module" — chunk юкланмади
+  // (одатда янги deploy'дан кейин эски index.html эски hash'ли файлни сўрайди).
   const isChunkError =
     error instanceof Error &&
     (error.message.includes("Failed to fetch dynamically imported module") ||
-      error.message.includes("Importing a module script failed"));
+      error.message.includes("Importing a module script failed") ||
+      error.message.includes("error loading dynamically imported module") ||
+      error.message.includes("Unable to preload CSS"));
 
   const is404 = isRouteErrorResponse(error) && error.status === 404;
+
+  useEffect(() => {
+    if (!isChunkError) return;
+    if (typeof window === "undefined") return;
+    // Биринчи марта учраса — жим reload (фойдаланувчи нима бўлганини ҳам сезмайди).
+    if (!window.sessionStorage.getItem(RELOAD_FLAG)) {
+      window.sessionStorage.setItem(RELOAD_FLAG, "1");
+      window.location.reload();
+    }
+  }, [isChunkError]);
 
   if (isChunkError) {
     return (
       <div style={styles.container}>
         <div style={styles.card}>
-          <div style={styles.icon}>⚠️</div>
-          <h1 style={styles.title}>Саҳифа юкланмади</h1>
+          <div style={styles.icon}>⏳</div>
+          <h1 style={styles.title}>Янгиланмоқда…</h1>
           <p style={styles.description}>
-            Янги версия чиқарилган бўлиши мумкин. Саҳифани янгиланг.
+            Илова янги версияга ўтмоқда. Бир неча сониядан сўнг ўзи қайта
+            юкланади.
           </p>
-          <button style={styles.btn} onClick={() => window.location.reload()}>
-            Янгилаш
+          <button
+            style={styles.btn}
+            onClick={() => {
+              window.sessionStorage.removeItem(RELOAD_FLAG);
+              window.location.reload();
+            }}
+          >
+            Ҳозир янгилаш
           </button>
         </div>
       </div>
