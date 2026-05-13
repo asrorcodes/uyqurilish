@@ -55,7 +55,7 @@ const consumeSimulationFlag = (): boolean => {
   return true;
 };
 
-export function lazyWithRetry<T extends ComponentType<unknown>>(
+export function lazyWithRetry<T extends ComponentType<any>>(
   importer: () => Promise<{ default: T }>,
 ) {
   return lazy(async () => {
